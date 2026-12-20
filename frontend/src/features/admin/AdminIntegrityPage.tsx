@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronDown, FlaskConical, Gauge, Loader2, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { BackToDashboard } from '../../components/BackToDashboard';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { handoverService } from '../../services/handoverService';
@@ -101,6 +102,17 @@ export function AdminIntegrityPage() {
     void runIntegrityCheck();
   }, [runIntegrityCheck]);
 
+  const integritySpeech = [
+    t.voiceScripts.integrityCheck,
+    reports.length > 0
+      ? `${t.admin.totalBatches}: ${reports.length}. ${t.admin.genuineRecords}: ${reports.filter((r) => r.verification.isValid).length}. ${t.admin.tamperAlerts}: ${reports.filter((r) => !r.verification.isValid).length}.`
+      : '',
+    demoResults ? `${t.admin.tamperTestBtn}: ${demoDetectedCount}/5.` : '',
+    rateLimitTestResult ? `${t.admin.rateLimitTestBtn}: ${rateLimitTestResult.allowedCount}/5, ${rateLimitTestResult.status}.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
     <div className="space-y-5">
       <div className="rounded-2xl border border-[#E2E8E2] bg-white p-5 shadow-sm space-y-3">
@@ -121,19 +133,22 @@ export function AdminIntegrityPage() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={runIntegrityCheck}
-            disabled={running}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#166534] hover:bg-[#14532D] disabled:opacity-60 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition"
-          >
-            {running ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            )}
-            <span>{t.admin.verifyAllBtn}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <PageVoiceButton text={integritySpeech} />
+            <button
+              type="button"
+              onClick={runIntegrityCheck}
+              disabled={running}
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#166534] hover:bg-[#14532D] disabled:opacity-60 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition"
+            >
+              {running ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>{t.admin.verifyAllBtn}</span>
+            </button>
+          </div>
         </div>
       </div>
 

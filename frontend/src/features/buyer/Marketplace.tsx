@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { BackToDashboard } from '../../components/BackToDashboard';
 import { EmptyState } from '../../components/EmptyState';
 import { Modal } from '../../components/Modal';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { QualityFairPriceBadge } from '../../components/QualityFairPriceBadge';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppData } from '../../context/AppDataContext';
@@ -238,12 +239,15 @@ export function Marketplace() {
             </p>
           </div>
         </div>
-        <Link
-          to="/buyer/requests"
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#D97706] bg-[#FEF3C7] px-4 py-2 text-xs font-bold text-[#92400E] hover:bg-[#FDE68A] transition-all duration-200 self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
-        >
-          {t.buyerDashboard.myRequests}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <PageVoiceButton text={t.voiceScripts.marketplace} />
+          <Link
+            to="/buyer/requests"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#D97706] bg-[#FEF3C7] px-4 py-2 text-xs font-bold text-[#92400E] hover:bg-[#FDE68A] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
+          >
+            {t.buyerDashboard.myRequests}
+          </Link>
+        </div>
       </div>
 
       {successMsg && (
@@ -485,6 +489,11 @@ export function Marketplace() {
           );
           return (
             <div className="space-y-4">
+              <div className="flex justify-end">
+                <PageVoiceButton
+                  text={`${tCrop(detailListing.cropName)}, ${detailListing.batchId}, ${tVariety(detailListing.variety)}, ${formatNumberIN(detailListing.availableKg)} ${t.units.kg}, ₹${detailListing.pricePerKg}/${t.units.kg}. ${t.voiceScripts.productModal}`}
+                />
+              </div>
               <img
                 src={resolvePhotoSrc(detailListing.imageUrl)}
                 onError={onPhotoError}

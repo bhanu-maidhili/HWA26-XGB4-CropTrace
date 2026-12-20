@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollText, Search } from 'lucide-react';
 import { BackToDashboard } from '../../components/BackToDashboard';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { useLanguage } from '../../context/LanguageContext';
 import { AuditLogEntry, handoverService } from '../../services/handoverService';
 
@@ -93,7 +94,8 @@ export function AdminAuditLogsPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <PageVoiceButton text={t.voiceScripts.auditLog} />
             <div className="relative">
               <Search className="h-4 w-4 text-[#4B5563] absolute left-3 top-1/2 -translate-y-1/2" />
               <input

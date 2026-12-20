@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ExternalLink, Package, ScrollText, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { StatCard } from '../../components/StatCard';
 import { useAppData } from '../../context/AppDataContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -61,9 +62,20 @@ export function AdminDashboard() {
 
   const genuineCount = rows.filter((r) => r.stepsCount > 0 && r.verification.isValid).length;
   const tamperCount = rows.filter((r) => !r.verification.isValid).length;
+  const adminSpeech = [
+    t.voiceScripts.adminDashboard,
+    `${t.admin.totalBatches}: ${rows.length}.`,
+    `${t.admin.genuineRecords}: ${genuineCount}.`,
+    `${t.admin.tamperAlerts}: ${tamperCount}.`,
+    `${t.admin.totalAuditEvents}: ${auditCount}.`,
+  ].join(' ');
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-medium text-[#4B5563]">{t.admin.integritySub}</p>
+        <PageVoiceButton text={adminSpeech} />
+      </div>
       {/* Admin KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, IndianRupee, QrCode, ShieldCheck, Sprout, Truck } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { Modal } from './Modal';
+import { PageVoiceButton } from './PageVoiceButton';
 
 export const ONBOARDING_DONE_KEY = 'croptrace_onboarding_done_v1';
 
@@ -83,9 +84,15 @@ export function OnboardingGuideModal({ open, onClose }: OnboardingGuideModalProp
         </div>
 
         <div className="rounded-2xl border border-[#E2E8E2] bg-[#F8FAF8] p-4 sm:p-5 space-y-3">
-          <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
-            <Icon className="h-5 w-5" aria-hidden="true" />
-          </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <PageVoiceButton
+              key={stepIdx}
+              text={t.voiceScripts.onboardingSteps[stepIdx] || `${current.title}. ${current.desc}`}
+            />
+          </div>
           <h3 className="font-heading text-base sm:text-lg font-extrabold text-[#111827]">
             {current.title}
           </h3>

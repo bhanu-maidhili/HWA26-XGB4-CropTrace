@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, History, Package } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BackToDashboard } from '../../components/BackToDashboard';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { handoverService } from '../../services/handoverService';
@@ -62,25 +63,28 @@ export function TransporterHistoryPage() {
           </div>
         </div>
 
-        <div className="inline-flex rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-1 self-start">
-          <button
-            type="button"
-            onClick={() => setViewMode('mine')}
-            className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
-              viewMode === 'mine' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'
-            }`}
-          >
-            {t.transporter.myHandoversTab} ({myHandovers.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('all')}
-            className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
-              viewMode === 'all' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'
-            }`}
-          >
-            {t.transporter.allStepsTab} ({handovers.length})
-          </button>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <PageVoiceButton text={t.voiceScripts.myHandovers} />
+          <div className="inline-flex rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode('mine')}
+              className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                viewMode === 'mine' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'
+              }`}
+            >
+              {t.transporter.myHandoversTab} ({myHandovers.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('all')}
+              className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                viewMode === 'all' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'
+              }`}
+            >
+              {t.transporter.allStepsTab} ({handovers.length})
+            </button>
+          </div>
         </div>
       </div>
 

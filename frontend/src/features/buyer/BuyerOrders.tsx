@@ -16,6 +16,7 @@ import {
 import { Link } from 'react-router-dom';
 import { BackToDashboard } from '../../components/BackToDashboard';
 import { Modal } from '../../components/Modal';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppData } from '../../context/AppDataContext';
 import { useAuth } from '../../context/AuthContext';
@@ -151,12 +152,15 @@ export function BuyerOrders() {
             </p>
           </div>
         </div>
-        <Link
-          to="/buyer/marketplace"
-          className="inline-flex items-center rounded-xl bg-[#166534] hover:bg-[#14532D] px-4 py-2 text-xs font-bold text-white transition self-start"
-        >
-          {t.pages.buyerOrders.sourceMore}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <PageVoiceButton text={t.voiceScripts.buyerOrders} />
+          <Link
+            to="/buyer/marketplace"
+            className="inline-flex min-h-[42px] items-center rounded-xl bg-[#166534] hover:bg-[#14532D] px-4 py-2 text-xs font-bold text-white transition"
+          >
+            {t.pages.buyerOrders.sourceMore}
+          </Link>
+        </div>
       </div>
 
       {paymentSuccess && (
@@ -652,12 +656,17 @@ export function BuyerOrders() {
                   <StatusBadge status={trackOrder.status} />
                   <StatusBadge status={payStatus} />
                 </div>
-                {trackLoading && (
-                  <span className="inline-flex items-center gap-1 text-[#4B5563]">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#166534]" />
-                    Syncing handovers...
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {trackLoading && (
+                    <span className="inline-flex items-center gap-1 text-[#4B5563]">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#166534]" />
+                      Syncing handovers...
+                    </span>
+                  )}
+                  <PageVoiceButton
+                    text={`${trackOrder.id}, ${tCrop(trackOrder.cropName)}, ${trackOrder.batchId}, ${t.pages.buyerOrders.ordered} ${formatDateShort(trackOrder.orderedAt, lang)}. ${t.voiceScripts.trackOrderModal}`}
+                  />
+                </div>
               </div>
 
               <ol className="space-y-3 border-l-2 border-[#DCFCE7] pl-4 ml-1.5">

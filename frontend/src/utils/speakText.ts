@@ -7,13 +7,23 @@ export interface SpeakResult {
   message?: string;
 }
 
+export interface SpeakCallbacks {
+  onStart?: () => void;
+  onEnd?: () => void;
+  onError?: (message?: string) => void;
+  onMissingVoice?: () => void;
+}
+
 export const LANG_LOCALE_MAP: Record<LanguagePreference, 'en-IN' | 'te-IN' | 'hi-IN'> = {
   en: 'en-IN',
   te: 'te-IN',
   hi: 'hi-IN',
 };
 
+const SPEECH_RATE = 0.92;
 let activeSpeechId = 0;
+let activeSpeaking = false;
+let activeCancelCallback: (() => void) | null = null;
 
 export function isSpeechSupported(): boolean {
   return (
@@ -23,8 +33,16 @@ export function isSpeechSupported(): boolean {
   );
 }
 
-export function stopSpeaking(): void {
+export function isSpeaking(): boolean {
+  if (!isSpeechSupported()) return false;
+  return activeSpeaking || Boolean(window.speechSynthesis.speaking);
+}
+
+export function stop(): void {
   activeSpeechId += 1;
+  activeSpeaking = false;
+  const notifyPrevious = activeCancelCallback;
+  activeCancelCallback = null;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
@@ -32,7 +50,10 @@ export function stopSpeaking(): void {
       // ignore synthesis cancel errors
     }
   }
+  notifyPrevious?.();
 }
+
+export const stopSpeaking = stop;
 
 export function pickBestVoice(
   voices: SpeechSynthesisVoice[],
@@ -42,13 +63,23 @@ export function pickBestVoice(
   const short = lang.toLowerCase();
   const keyword = lang === 'te' ? 'telugu' : lang === 'hi' ? 'hindi' : 'english';
 
+  if (lang === 'en') {
+    return (
+      voices.find((v) => v.lang.toLowerCase() === 'en-in') ||
+      voices.find((v) => v.lang.toLowerCase() === 'en-us') ||
+      voices.find(
+        (v) => v.lang.toLowerCase() === 'en' || v.lang.toLowerCase().startsWith('en-')
+      ) ||
+      voices.find((v) => v.name.toLowerCase().includes(keyword))
+    );
+  }
+
   return (
     voices.find((v) => v.lang.toLowerCase() === locale) ||
     voices.find(
       (v) => v.lang.toLowerCase() === short || v.lang.toLowerCase().startsWith(`${short}-`)
     ) ||
-    voices.find((v) => v.name.toLowerCase().includes(keyword)) ||
-    (lang === 'en' ? voices.find((v) => v.lang.toLowerCase().startsWith('en')) : undefined)
+    voices.find((v) => v.name.toLowerCase().includes(keyword))
   );
 }
 
@@ -72,22 +103,25 @@ function waitForVoices(synth: SpeechSynthesis): Promise<SpeechSynthesisVoice[]> 
     } else {
       synth.onvoiceschanged = finish;
     }
-    setTimeout(finish, 750);
+    setTimeout(finish, 800);
   });
 }
 
-export function speakText(
+export async function hasVoiceForLang(lang: LanguagePreference): Promise<boolean> {
+  if (!isSpeechSupported()) return false;
+  const voices = await waitForVoices(window.speechSynthesis);
+  return Boolean(pickBestVoice(voices, lang));
+}
+
+export function speak(
   text: string,
   lang: LanguagePreference = 'en',
-  onEnd?: () => void,
-  onNoVoice?: () => void
+  callbacks?: SpeakCallbacks
 ): SpeakResult {
   if (!isSpeechSupported()) {
-    return {
-      supported: false,
-      speaking: false,
-      message: 'Voice playback is not supported in this browser.',
-    };
+    const msg = 'Voice playback is not supported in this browser.';
+    callbacks?.onError?.(msg);
+    return { supported: false, speaking: false, message: msg };
   }
 
   const clean = text.trim();
@@ -97,9 +131,17 @@ export function speakText(
 
   try {
     const synth = window.speechSynthesis;
+    const previousCancel = activeCancelCallback;
+    activeCancelCallback = null;
     activeSpeechId += 1;
     const speechId = activeSpeechId;
     synth.cancel();
+    previousCancel?.();
+
+    activeSpeaking = true;
+    activeCancelCallback = () => {
+      callbacks?.onEnd?.();
+    };
 
     const locale = LANG_LOCALE_MAP[lang] ?? 'en-IN';
     const speakWithVoices = (voices: SpeechSynthesisVoice[]): SpeakResult => {
@@ -108,29 +150,40 @@ export function speakText(
       }
 
       const matchedVoice = pickBestVoice(voices, lang);
-      if ((lang === 'te' || lang === 'hi') && !matchedVoice) {
-        onNoVoice?.();
-        onEnd?.();
-        return {
-          supported: true,
-          speaking: false,
-          missingVoice: true,
-          message: 'No Telugu/Hindi voice installed on this device — showing translated text.',
-        };
-      }
+      const missingVoice = (lang === 'te' || lang === 'hi') && !matchedVoice;
 
+      // Keep utterance.lang set even if no OS voice matched; never substitute an English voice for te/hi.
       const utterance = new SpeechSynthesisUtterance(clean);
-      utterance.lang = locale;
-      utterance.rate = 0.95;
+      utterance.lang = matchedVoice?.lang || locale;
+      utterance.rate = SPEECH_RATE;
       if (matchedVoice) {
         utterance.voice = matchedVoice;
       }
-      if (onEnd) {
-        utterance.onend = onEnd;
-        utterance.onerror = onEnd;
+
+      if (missingVoice) {
+        callbacks?.onMissingVoice?.();
       }
+
+      const finish = (errored: boolean) => {
+        if (speechId !== activeSpeechId) return;
+        activeSpeaking = false;
+        activeCancelCallback = null;
+        if (errored) {
+          callbacks?.onError?.();
+        }
+        callbacks?.onEnd?.();
+      };
+
+      utterance.onstart = () => {
+        if (speechId !== activeSpeechId) return;
+        activeSpeaking = true;
+        callbacks?.onStart?.();
+      };
+      utterance.onend = () => finish(false);
+      utterance.onerror = () => finish(true);
+
       synth.speak(utterance);
-      return { supported: true, speaking: true };
+      return { supported: true, speaking: true, missingVoice };
     };
 
     const immediateVoices = synth.getVoices?.() ?? [];
@@ -143,10 +196,19 @@ export function speakText(
     });
     return { supported: true, speaking: true };
   } catch {
-    return {
-      supported: false,
-      speaking: false,
-      message: 'Unable to start voice playback on this device.',
-    };
+    activeSpeaking = false;
+    activeCancelCallback = null;
+    const msg = 'Unable to start voice playback on this device.';
+    callbacks?.onError?.(msg);
+    return { supported: false, speaking: false, message: msg };
   }
+}
+
+export function speakText(
+  text: string,
+  lang: LanguagePreference = 'en',
+  onEnd?: () => void,
+  onNoVoice?: () => void
+): SpeakResult {
+  return speak(text, lang, { onEnd, onMissingVoice: onNoVoice });
 }

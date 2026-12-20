@@ -13,7 +13,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { EmptyState } from '../../components/EmptyState';
 import { MarketPriceWidget } from '../../components/MarketPriceWidget';
-import { SpeakButton } from '../../components/SpeakButton';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { StatCard } from '../../components/StatCard';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppData } from '../../context/AppDataContext';
@@ -49,11 +49,13 @@ function localizeActivity(
     for (const [k, v] of Object.entries(t.diseases)) out = out.split(k).join(v);
     for (const [k, v] of Object.entries(t.plots)) out = out.split(k).join(v);
     for (const [k, v] of Object.entries(t.statuses)) out = out.split(k).join(v);
+    for (const [k, v] of Object.entries(t.buyers)) out = out.split(k).join(v);
     return out.replace(/\bkg\b/g, t.units.kg).replace(/\bAcres\b/g, t.units.acres);
   };
 
   if (act.title.startsWith('Purchase request received from ')) {
-    title = `${L.purchaseRequestFrom} ${act.title.slice('Purchase request received from '.length)}`;
+    const buyer = act.title.slice('Purchase request received from '.length);
+    title = `${L.purchaseRequestFrom} ${t.buyers[buyer as keyof typeof t.buyers] ?? buyer}`;
   } else if (act.title.startsWith('Plant scan saved for ')) {
     const plot = act.title.slice('Plant scan saved for '.length);
     title = `${L.plantScanFor} ${helpers.tPlot(plot)}`;
@@ -94,7 +96,7 @@ export function FarmerDashboard() {
     rejectPurchaseRequest,
     counterPurchaseRequest,
   } = useAppData();
-  const { lang, t, tCrop, tDisease, tPlot, tStatus } = useLanguage();
+  const { lang, t, tCrop, tDisease, tPlot, tStatus, tBuyer } = useLanguage();
   const navigate = useNavigate();
   const [counterTarget, setCounterTarget] = useState<PurchaseRequest | null>(null);
 
@@ -115,14 +117,17 @@ export function FarmerDashboard() {
         ''
     : '';
   const dashboardSpeech = [
+    t.voiceScripts.farmerDashboard,
     `${t.dashboard.totalLand}: ${totalAcres.toFixed(1)} ${t.dashboard.acresUnit}.`,
     `${t.dashboard.activeCrops}: ${activeCropsCount} ${t.dashboard.varietiesUnit}.`,
     `${t.dashboard.harvestedBatches}: ${harvestedCount}.`,
     `${t.dashboard.diseaseReports}: ${activeDiseaseAlertsCount}.`,
     activeAlert
       ? `${tCrop(activeAlert.cropName)}: ${tDisease(activeAlert.diseaseName)}. ${localizedAlertAction}`
-      : `${t.dashboard.activeAlertPrefix} ${t.dashboard.activeAlertBody}`,
-  ].join(' ');
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div className="space-y-5">
@@ -132,7 +137,7 @@ export function FarmerDashboard() {
           {t.dashboard.farmOverviewSub}
         </p>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <SpeakButton text={dashboardSpeech} />
+          <PageVoiceButton text={dashboardSpeech} />
           <Link
             to="/farmer/qr"
             className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#E2E8E2] bg-white/95 hover:bg-white px-3.5 py-1.5 text-xs font-semibold text-[#111827] shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#166534]"
@@ -297,7 +302,7 @@ export function FarmerDashboard() {
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-heading text-base font-bold text-[#111827]">
-                        {req.buyerName}
+                        {tBuyer(req.buyerName)}
                       </span>
                       <StatusBadge status={req.status} />
                       <span className="rounded-md bg-white border border-[#E2E8E2] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#4B5563]">

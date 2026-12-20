@@ -3,7 +3,7 @@ import { Camera, CheckCircle2, Eye, Loader2, ScanSearch, Sprout, Upload, X } fro
 import { useLocation } from 'react-router-dom';
 import { BackToDashboard } from '../../components/BackToDashboard';
 import { Modal } from '../../components/Modal';
-import { SpeakButton } from '../../components/SpeakButton';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppData } from '../../context/AppDataContext';
 import { useAuth } from '../../context/AuthContext';
@@ -83,7 +83,7 @@ export function DiseaseDetectPage() {
         setSavedReport(true);
       }
     } catch (err) {
-      setAnalysisError(err instanceof Error ? err.message : 'Unable to analyze leaf image right now.');
+      setAnalysisError(err instanceof Error ? err.message : t.extra.analyzeError);
     } finally {
       setAnalyzing(false);
     }
@@ -102,7 +102,7 @@ export function DiseaseDetectPage() {
       const compressed = await compressImageToMaxKB(file, 280);
       setPreviewUrl(compressed);
     } catch {
-      setAnalysisError('Could not process the selected image file. Please try another photo.');
+      setAnalysisError(t.extra.imageProcessError);
     }
   };
 
@@ -119,7 +119,7 @@ export function DiseaseDetectPage() {
       setPreviewUrl(compressed);
       await runAnalysis(compressed, nextName);
     } catch {
-      setAnalysisError('Could not process the captured camera photo. Please try again.');
+      setAnalysisError(t.extra.cameraProcessError);
     }
   };
 
@@ -210,14 +210,17 @@ export function DiseaseDetectPage() {
               </p>
             </div>
           </div>
-          {!isBuyer && (
-            <a
-              href="#history"
-              className="rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] hover:bg-[#F1F5F1] px-4 py-2 text-xs font-bold text-[#111827] transition self-start"
-            >
-              {t.pages.disease.viewHistory} ({data.diseaseReports.length})
-            </a>
-          )}
+          <div className="flex flex-wrap items-center gap-2 self-start">
+            <PageVoiceButton text={t.voiceScripts.diseaseDetect} />
+            {!isBuyer && (
+              <a
+                href="#history"
+                className="inline-flex min-h-[42px] items-center rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] hover:bg-[#F1F5F1] px-4 py-2 text-xs font-bold text-[#111827] transition"
+              >
+                {t.pages.disease.viewHistory} ({data.diseaseReports.length})
+              </a>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -248,7 +251,7 @@ export function DiseaseDetectPage() {
               <div className="overflow-hidden rounded-2xl border border-[#E2E8E2] bg-[#F8FAF8]">
                 <img
                   src={previewUrl}
-                  alt="Plant leaf preview"
+                  alt={t.extra.leafPreviewAlt}
                   className="h-56 w-full object-cover"
                 />
               </div>
@@ -355,7 +358,7 @@ export function DiseaseDetectPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <StatusBadge status={prediction.severity} />
                       <div className="flex flex-wrap items-center gap-2">
-                        <SpeakButton
+                        <PageVoiceButton
                           text={[
                             `${tCrop(prediction.detectedCrop)}.`,
                             `${tDisease(prediction.diseaseName)}.`,

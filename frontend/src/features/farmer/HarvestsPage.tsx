@@ -3,6 +3,7 @@ import { CheckCircle2, Package, Plus, QrCode, Trash2, Upload, X } from 'lucide-r
 import { Link, useSearchParams } from 'react-router-dom';
 import { BackToDashboard } from '../../components/BackToDashboard';
 import { DeleteConfirmModal } from '../../components/DeleteConfirmModal';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { QRModal } from '../../components/QRModal';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppData } from '../../context/AppDataContext';
@@ -23,7 +24,7 @@ const COMMON_HARVEST_CROPS = [
 
 export function HarvestsPage() {
   const { data, createHarvestBatch, deleteHarvestBatch, logQrEvent } = useAppData();
-  const { lang, t, tCrop, tVariety, tPlot } = useLanguage();
+  const { lang, t, tCrop, tVariety, tPlot, tStatus } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -70,17 +71,17 @@ export function HarvestsPage() {
     e.preventDefault();
     const isCustom = cropId === CUSTOM_CROP_OPTION;
     if (isCustom && !customCropName.trim()) {
-      setFormError('Please enter a custom crop name.');
+      setFormError(t.pages.harvests.customCropError);
       return;
     }
     const qty = Number(quantityKg);
     if (!Number.isFinite(qty) || qty <= 0) {
-      setFormError('Harvest quantity must be greater than 0 kg.');
+      setFormError(t.pages.harvests.qtyError);
       return;
     }
     const moisture = moisturePercent.trim() ? Number(moisturePercent) : undefined;
     if (moisture !== undefined && (!Number.isFinite(moisture) || moisture < 0 || moisture > 100)) {
-      setFormError('Moisture percentage must be between 0 and 100.');
+      setFormError(t.pages.harvests.moistureError);
       return;
     }
     setFormError('');
@@ -116,14 +117,17 @@ export function HarvestsPage() {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#166534] hover:bg-[#14532D] px-4 py-2.5 text-xs font-bold text-white transition self-start"
-        >
-          <Plus className="h-4 w-4" />
-          {t.pages.harvests.createBtn}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <PageVoiceButton text={t.voiceScripts.harvests} />
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#166534] hover:bg-[#14532D] px-4 py-2.5 text-xs font-bold text-white transition"
+          >
+            <Plus className="h-4 w-4" />
+            {t.pages.harvests.createBtn}
+          </button>
+        </div>
       </div>
 
       {toastMsg && (
@@ -226,7 +230,7 @@ export function HarvestsPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#E2E8E2]">
-              <h2 className="font-heading text-lg font-bold text-[#111827]">Create Harvest Batch</h2>
+              <h2 className="font-heading text-lg font-bold text-[#111827]">{t.pages.harvests.modalTitle}</h2>
               <button
                 type="button"
                 aria-label="Close create harvest batch modal"
@@ -239,7 +243,7 @@ export function HarvestsPage() {
             <form onSubmit={handleCreate} className="mt-4 space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-[#111827] mb-1">
-                  Crop Lot (Select or Type Custom)
+                  {t.pages.harvests.selectCrop}
                 </label>
                 <select
                   value={cropId}
@@ -251,17 +255,17 @@ export function HarvestsPage() {
                 >
                   {data.crops.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} ({c.variety})
+                      {tCrop(c.name)} ({tVariety(c.variety)})
                     </option>
                   ))}
-                  <option value={CUSTOM_CROP_OPTION}>Other (type custom crop name)</option>
+                  <option value={CUSTOM_CROP_OPTION}>{t.pages.harvests.otherCustomCrop}</option>
                 </select>
               </div>
               {cropId === CUSTOM_CROP_OPTION && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-[#DCFCE7] bg-[#F8FAF8] p-3">
                   <div>
                     <label className="block text-xs font-semibold text-[#111827] mb-1">
-                      Custom Crop Name *
+                      {t.pages.harvests.customCropName}
                     </label>
                     <input
                       type="text"
@@ -280,7 +284,7 @@ export function HarvestsPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#111827] mb-1">
-                      Variety
+                      {t.pages.harvests.customVariety}
                     </label>
                     <input
                       type="text"
@@ -295,7 +299,7 @@ export function HarvestsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#111827] mb-1">
-                    Harvest Quantity (kg)
+                    {t.pages.harvests.quantityKg}
                   </label>
                   <input
                     type="number"
@@ -308,23 +312,23 @@ export function HarvestsPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#111827] mb-1">
-                    Quality Grade
+                    {t.pages.harvests.grade}
                   </label>
                   <select
                     value={grade}
                     onChange={(e) => setGrade(e.target.value as QualityGrade)}
                     className="w-full rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3 py-2 text-sm"
                   >
-                    <option value="Grade A">Grade A</option>
-                    <option value="Grade B">Grade B</option>
-                    <option value="Grade C">Grade C</option>
+                    <option value="Grade A">{tStatus('Grade A')}</option>
+                    <option value="Grade B">{tStatus('Grade B')}</option>
+                    <option value="Grade C">{tStatus('Grade C')}</option>
                   </select>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#111827] mb-1">
-                    Harvest Date
+                    {t.pages.harvests.harvestDate}
                   </label>
                   <input
                     type="date"
@@ -336,7 +340,7 @@ export function HarvestsPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#111827] mb-1">
-                    Moisture (%)
+                    {t.pages.harvests.moisture}
                   </label>
                   <input
                     type="number"
@@ -349,19 +353,19 @@ export function HarvestsPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[#111827] mb-1">
-                  Quality &amp; Drying Notes
+                  {t.pages.harvests.notes}
                 </label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Sun-dried, sorted, packed in clean bags..."
+                  placeholder={t.pages.harvests.notesPlaceholder}
                   className="w-full rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3 py-2 text-sm"
                 />
               </div>
               <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#166534] bg-[#F8FAF8] py-2.5 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/40">
                 <Upload className="h-3.5 w-3.5" />
-                {photos.length > 0 ? 'Change Harvest Photo' : 'Upload Harvest Photo (Optional)'}
+                {photos.length > 0 ? t.pages.harvests.changePhoto : t.pages.harvests.uploadPhoto}
                 <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
               </label>
               {photos[0] && (
@@ -372,7 +376,7 @@ export function HarvestsPage() {
                     onClick={() => setPhotos([])}
                     className="text-xs font-semibold text-[#DC2626] hover:underline px-2"
                   >
-                    Remove photo
+                    {t.pages.harvests.removePhoto}
                   </button>
                 </div>
               )}
@@ -385,7 +389,7 @@ export function HarvestsPage() {
                 type="submit"
                 className="w-full rounded-xl bg-[#166534] hover:bg-[#14532D] py-2.5 text-sm font-bold text-white transition"
               >
-                Create Harvest Batch &amp; Issue QR
+                {t.pages.harvests.saveBatch}
               </button>
             </form>
           </div>
@@ -396,10 +400,10 @@ export function HarvestsPage() {
         open={Boolean(qrBatch)}
         onClose={() => setQrBatch(null)}
         code={qrBatch?.id || 'CT-104'}
-        title={qrBatch ? tCrop(qrBatch.cropName) : 'Harvest Batch'}
+        title={qrBatch ? tCrop(qrBatch.cropName) : ''}
         subtitle={
           qrBatch
-            ? `${tVariety(qrBatch.variety)} • ${formatNumberIN(qrBatch.quantityKg)} ${t.units.kg} • ${qrBatch.grade}`
+            ? `${tVariety(qrBatch.variety)} • ${formatNumberIN(qrBatch.quantityKg)} ${t.units.kg} • ${tStatus(qrBatch.grade)}`
             : ''
         }
         kind="Harvest"
@@ -408,14 +412,13 @@ export function HarvestsPage() {
 
       <DeleteConfirmModal
         open={Boolean(deleteTarget)}
-        itemLabel={deleteTarget ? `Batch ${deleteTarget.id} — ${deleteTarget.cropName}` : ''}
+        itemLabel={deleteTarget ? `${deleteTarget.id} — ${tCrop(deleteTarget.cropName)}` : ''}
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => {
           if (!deleteTarget) return;
-          const id = deleteTarget.id;
-          deleteHarvestBatch(id);
+          deleteHarvestBatch(deleteTarget.id);
           setDeleteTarget(null);
-          setToastMsg(`Deleted harvest batch ${id} and logged to audit trail.`);
+          setToastMsg(t.pages.harvests.deletedToast);
         }}
       />
     </div>

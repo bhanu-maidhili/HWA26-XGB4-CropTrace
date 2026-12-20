@@ -11,7 +11,7 @@ interface CounterOfferModalProps {
 }
 
 export function CounterOfferModal({ request, onClose, onSubmit }: CounterOfferModalProps) {
-  const { t, tCrop } = useLanguage();
+  const { t, tCrop, tBuyer } = useLanguage();
   const [price, setPrice] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
@@ -31,7 +31,7 @@ export function CounterOfferModal({ request, onClose, onSubmit }: CounterOfferMo
     e.preventDefault();
     if (!request) return;
     if (!Number.isFinite(numPrice) || numPrice <= 0) {
-      setError('Enter a valid counter price above ₹0/kg.');
+      setError(t.pages.procurement.counterPriceError);
       return;
     }
     onSubmit(request.id, numPrice, note);
@@ -45,7 +45,7 @@ export function CounterOfferModal({ request, onClose, onSubmit }: CounterOfferMo
       title={t.pages.procurement.counterTitle}
       subtitle={
         request
-          ? `${request.buyerName} • ${tCrop(request.cropName)} (${formatNumberIN(request.quantityKg)} ${t.units.kg})`
+          ? `${tBuyer(request.buyerName)} • ${tCrop(request.cropName)} (${formatNumberIN(request.quantityKg)} ${t.units.kg})`
           : undefined
       }
     >
@@ -100,10 +100,10 @@ export function CounterOfferModal({ request, onClose, onSubmit }: CounterOfferMo
 
           <div className="rounded-xl bg-[#FEF3C7] px-3.5 py-3 flex items-center justify-between text-xs">
             <span className="font-semibold text-[#92400E]">
-              {formatNumberIN(request.quantityKg)} kg × {formatINR(numPrice)}/kg
+              {formatNumberIN(request.quantityKg)} {t.units.kg} × {formatINR(numPrice)}/{t.units.kg}
             </span>
             <span className="font-heading text-base font-extrabold text-[#111827] tabular-nums">
-              Total: {formatINR(total)}
+              {t.dashboard.totalLabel}: {formatINR(total)}
             </span>
           </div>
 
@@ -111,7 +111,7 @@ export function CounterOfferModal({ request, onClose, onSubmit }: CounterOfferMo
             type="submit"
             className="w-full min-h-[44px] rounded-xl bg-[#D97706] hover:bg-[#B45309] active:scale-[0.98] py-2.5 text-sm font-bold text-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] focus-visible:ring-offset-2"
           >
-            Send Counter Offer
+            {t.pages.procurement.sendCounterBtn}
           </button>
         </form>
       )}

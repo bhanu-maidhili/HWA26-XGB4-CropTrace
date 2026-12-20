@@ -11,7 +11,7 @@ import {
   YAxis,
 } from 'recharts';
 import { BackToDashboard } from '../../components/BackToDashboard';
-import { SpeakButton } from '../../components/SpeakButton';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { useAppData } from '../../context/AppDataContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { handoverService } from '../../services/handoverService';
@@ -181,8 +181,8 @@ export function FarmerIncomePage() {
     : [];
 
   const incomeSpeech = activeBatch
-    ? `${t.fairIncome.farmerShare} ${activeBatch.batchId}: ₹${activeBatch.farmerPrice}/${t.units.kg}, ${activeBatch.farmerSharePct}% ${t.fairIncome.ofConsumerPrice} (₹${activeBatch.consumerPrice}/${t.units.kg}).`
-    : '';
+    ? `${t.voiceScripts.fairIncome} ${t.fairIncome.farmerShare} ${activeBatch.batchId}: ₹${activeBatch.farmerPrice}/${t.units.kg}, ${activeBatch.farmerSharePct}% ${t.fairIncome.ofConsumerPrice} (₹${activeBatch.consumerPrice}/${t.units.kg}).`
+    : t.voiceScripts.fairIncome;
 
   const monthlyIncomeData = useMemo(() => {
     const locale = getIntlLocale(lang);
@@ -273,7 +273,7 @@ export function FarmerIncomePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 print:hidden">
-          {incomeSpeech && <SpeakButton text={incomeSpeech} />}
+          <PageVoiceButton text={incomeSpeech} />
           <button
             type="button"
             onClick={() => window.print()}

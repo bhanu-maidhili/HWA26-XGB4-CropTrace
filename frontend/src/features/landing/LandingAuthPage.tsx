@@ -15,6 +15,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { LanguageSelector } from '../../components/LanguageSelector';
 import { Logo } from '../../components/Logo';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { getRoleDashboardPath, UserRole } from '../../data/types';
@@ -383,7 +384,7 @@ export function LandingAuthPage() {
                 </li>
               </ul>
 
-              <div className="mt-6 sm:mt-8">
+              <div className="mt-6 sm:mt-8 flex flex-wrap items-center gap-3">
                 <a
                   href="#how-it-works"
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E2E8E2] bg-white px-5 py-3 text-sm font-semibold text-[#111827] shadow-sm hover:bg-[#F1F5F1] active:scale-[0.98] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#166534] focus-visible:ring-offset-2"
@@ -391,6 +392,7 @@ export function LandingAuthPage() {
                   {t.hero.learnMore}
                   <ArrowDown className="h-4 w-4 text-[#166534]" aria-hidden="true" />
                 </a>
+                <PageVoiceButton text={t.voiceScripts.landing} />
               </div>
             </div>
 

@@ -5,7 +5,7 @@ import { extractBatchCode } from '../../features/buyer/BuyerVerificationPage';
 import { haversineKm, resolveManualApLocation } from '../../utils/apLocation';
 import { computeLineTotal, filterNotificationsForRole, formatDateShort, formatINR, perKgToPerQuintal } from '../../utils/format';
 import { isOnboardingCompleted, markOnboardingCompleted } from '../../components/OnboardingGuideModal';
-import { pickBestVoice, speakText } from '../../utils/speakText';
+import { hasVoiceForLang, isSpeaking, pickBestVoice, speak, speakText, stop } from '../../utils/speakText';
 import { buildPickupQueueItems } from '../supabaseDataService';
 import {
   loadBatchRatings,
@@ -344,7 +344,7 @@ describe('CropTrace core logic & services', () => {
     expect(report.id).toMatch(/^RPT-2026-\d{4}$/);
   });
 
-  it('provides R5 en/te/hi translations, safe speech fallback, and onboarding persistence', () => {
+  it('provides R5 en/te/hi translations, safe speech fallback, and onboarding persistence', async () => {
     for (const code of ['en', 'te', 'hi'] as const) {
       const dict = TRANSLATIONS[code];
       expect(dict.voice.listen).toBeTruthy();
@@ -376,7 +376,68 @@ describe('CropTrace core logic & services', () => {
       expect(TRANSLATIONS[code].diseases['Healthy Canopy — No Infection']).toBeTruthy();
       expect(TRANSLATIONS[code].fairIncome.stageFarmGate).toBeTruthy();
       expect(TRANSLATIONS[code].voice.noOsVoice).toBeTruthy();
+      expect(TRANSLATIONS[code].voiceScripts.onboardingSteps).toHaveLength(5);
+      expect(TRANSLATIONS[code].voiceScripts.landing).toBeTruthy();
+      expect(TRANSLATIONS[code].voiceScripts.integrityCheck).toBeTruthy();
+      if (code === 'te' || code === 'hi') {
+        expect(/[A-Za-z]/.test(TRANSLATIONS[code].voiceScripts.landing)).toBe(false);
+        expect(TRANSLATIONS[code].voiceScripts.onboardingSteps.every((s) => !/[A-Za-z]/.test(s))).toBe(true);
+      }
     }
+
+    // Mock Web Speech API to verify rate=0.92, cancel(), and te-IN/hi-IN fallback without English substitution
+    const spoken: Array<{ lang: string; rate: number; voice?: SpeechSynthesisVoice }> = [];
+    let cancelled = 0;
+    const mockVoices = [
+      { lang: 'en-US', name: 'English US' },
+      { lang: 'en-IN', name: 'English India' },
+      { lang: 'hi-IN', name: 'Google हिन्दी' },
+    ] as SpeechSynthesisVoice[];
+    const listeners = new Map<string, () => void>();
+    (globalThis as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance = class {
+      text: string;
+      lang = '';
+      rate = 1;
+      voice?: SpeechSynthesisVoice;
+      constructor(text: string) {
+        this.text = text;
+      }
+    };
+    (globalThis as unknown as { window: Record<string, unknown> }).window = {
+      speechSynthesis: {
+        speaking: false,
+        getVoices: () => mockVoices,
+        cancel: () => {
+          cancelled += 1;
+        },
+        speak: (u: { lang: string; rate: number; voice?: SpeechSynthesisVoice }) => {
+          spoken.push({ lang: u.lang, rate: u.rate, voice: u.voice });
+        },
+        addEventListener: (ev: string, fn: () => void) => listeners.set(ev, fn),
+        removeEventListener: (ev: string) => listeners.delete(ev),
+      },
+    };
+
+    expect(await hasVoiceForLang('en')).toBe(true);
+    expect(await hasVoiceForLang('hi')).toBe(true);
+    expect(await hasVoiceForLang('te')).toBe(false);
+
+    let missingNotified = false;
+    const teRes = speak('నమస్తే', 'te', { onMissingVoice: () => { missingNotified = true; } });
+    expect(teRes.supported).toBe(true);
+    expect(teRes.speaking).toBe(true);
+    expect(teRes.missingVoice).toBe(true);
+    expect(missingNotified).toBe(true);
+    expect(cancelled).toBeGreaterThanOrEqual(1);
+    expect(spoken[0].lang).toBe('te-IN');
+    expect(spoken[0].rate).toBe(0.92);
+    expect(spoken[0].voice).toBeUndefined();
+    expect(isSpeaking()).toBe(true);
+    stop();
+    expect(isSpeaking()).toBe(false);
+
+    delete (globalThis as unknown as { window?: unknown }).window;
+    delete (globalThis as unknown as { SpeechSynthesisUtterance?: unknown }).SpeechSynthesisUtterance;
 
     // Transporter pickup queue matches active non-Delivered orders count
     const activeOrders = INITIAL_APP_DATA.orders.filter((o) => o.status !== 'Delivered');

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, History, Package, QrCode, ShieldCheck, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { StatCard } from '../../components/StatCard';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppData } from '../../context/AppDataContext';
@@ -50,9 +51,19 @@ export function TransporterDashboard() {
   const loggedToday = handovers.filter((h) => h.recorded_at.slice(0, 10) === todayStr).length;
   const activeBatchCount = new Set(handovers.map((h) => h.batch_id)).size;
   const recent = [...handovers].sort((a, b) => b.recorded_at.localeCompare(a.recorded_at)).slice(0, 5);
+  const dashboardSpeech = [
+    t.voiceScripts.transporterDashboard,
+    `${t.transporter.loggedToday}: ${loggedToday}.`,
+    `${t.transporter.activeBatches}: ${activeBatchCount}.`,
+    `${t.transporter.verifiedScans}: ${verifiedBatches}.`,
+  ].join(' ');
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-medium text-[#4B5563]">{t.transporter.scanSub}</p>
+        <PageVoiceButton text={dashboardSpeech} />
+      </div>
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
