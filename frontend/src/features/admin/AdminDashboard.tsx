@@ -8,6 +8,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { INITIAL_APP_DATA } from '../../data/mockData';
 import { handoverService } from '../../services/handoverService';
 import { BatchHandover, HashChainVerification, verifyHashChain } from '../../utils/hashChain';
+import { translateStatusExtra } from '../../utils/translateData';
 
 interface BatchHealthRow {
   batchId: string;
@@ -18,7 +19,7 @@ interface BatchHealthRow {
 
 export function AdminDashboard() {
   const { data } = useAppData();
-  const { t } = useLanguage();
+  const { lang, t, tCrop } = useLanguage();
   const [rows, setRows] = useState<BatchHealthRow[]>([]);
   const [auditCount, setAuditCount] = useState(0);
 
@@ -132,33 +133,33 @@ export function AdminDashboard() {
           <table className="w-full text-left text-xs">
             <thead className="bg-[#F8FAF8] border-b border-[#E2E8E2] text-[11px] uppercase text-[#4B5563]">
               <tr>
-                <th className="px-4 py-3 font-bold">Batch ID</th>
-                <th className="px-4 py-3 font-bold">Crop</th>
-                <th className="px-4 py-3 font-bold">Locked Steps</th>
-                <th className="px-4 py-3 font-bold">Status</th>
-                <th className="px-4 py-3 font-bold text-right">Public Passport</th>
+                <th className="px-4 py-3 font-bold">{t.admin.colBatchId}</th>
+                <th className="px-4 py-3 font-bold">{t.admin.colCrop}</th>
+                <th className="px-4 py-3 font-bold">{t.admin.colLockedSteps}</th>
+                <th className="px-4 py-3 font-bold">{t.admin.colStatus}</th>
+                <th className="px-4 py-3 font-bold text-right">{t.admin.colPublicPassport}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8E2]">
               {rows.map((r) => (
                 <tr key={r.batchId} className="hover:bg-[#F8FAF8]">
                   <td className="px-4 py-3 font-mono font-bold text-[#111827]">{r.batchId}</td>
-                  <td className="px-4 py-3 font-semibold text-[#111827]">{r.cropName}</td>
+                  <td className="px-4 py-3 font-semibold text-[#111827]">{tCrop(r.cropName)}</td>
                   <td className="px-4 py-3 tabular-nums text-[#4B5563]">{r.stepsCount}</td>
                   <td className="px-4 py-3">
                     {r.stepsCount === 0 ? (
                       <span className="rounded-full bg-[#F1F5F1] px-2.5 py-0.5 text-[11px] font-semibold text-[#4B5563]">
-                        No Handovers Yet
+                        {translateStatusExtra('No Handovers Yet', lang)}
                       </span>
                     ) : r.verification.isValid ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#166534]">
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Genuine
+                        {translateStatusExtra('Genuine', lang)}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#FEE2E2] px-2.5 py-0.5 text-[11px] font-bold text-[#DC2626]">
                         <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                        Tampered (Step {(r.verification.brokenIndex ?? 0) + 1})
+                        {t.admin.tamperedStepPrefix} {(r.verification.brokenIndex ?? 0) + 1})
                       </span>
                     )}
                   </td>
@@ -167,7 +168,7 @@ export function AdminDashboard() {
                       to={`/trace/${r.batchId}`}
                       className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8E2] bg-white hover:bg-[#DCFCE7] px-2.5 py-1.5 font-semibold text-[#166534]"
                     >
-                      <span>Inspect</span>
+                      <span>{t.admin.inspectBtn}</span>
                       <ExternalLink className="h-3 w-3" />
                     </Link>
                   </td>

@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { Bell, CheckCheck, Globe, HelpCircle, Lock, RotateCcw } from 'lucide-react';
 import { BackToDashboard } from '../../components/BackToDashboard';
 import { triggerOnboardingTour } from '../../components/OnboardingGuideModal';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { useAppData } from '../../context/AppDataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguagePreference } from '../../data/types';
 import { filterNotificationsForRole } from '../../utils/format';
+import { normalizeFarmerDistrict, translateDistrictText, translateNotificationItem } from '../../utils/translateData';
 
 export function SettingsPage() {
   const { user, updateUser, changePassword } = useAuth();
@@ -56,7 +58,7 @@ export function SettingsPage() {
 
   return (
     <div className="w-full space-y-6">
-      <div className="rounded-2xl border border-[#E2E8E2] bg-white p-5 shadow-sm">
+      <div className="rounded-2xl border border-[#E2E8E2] bg-white p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-2">
           <BackToDashboard />
           <div>
@@ -68,6 +70,7 @@ export function SettingsPage() {
             </p>
           </div>
         </div>
+        <PageVoiceButton text={t.voiceScripts.settings} className="self-start" />
       </div>
 
       {/* Notification Centre */}
@@ -91,7 +94,9 @@ export function SettingsPage() {
           {visibleNotifications.length === 0 ? (
             <p className="py-4 text-center text-xs text-[#4B5563]">{t.settings.noAlerts}</p>
           ) : (
-            visibleNotifications.map((n) => (
+            visibleNotifications.map((n) => {
+              const localizedN = translateNotificationItem(n, currentLang);
+              return (
               <div
                 key={n.id}
                 className={`py-3 px-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
@@ -99,9 +104,9 @@ export function SettingsPage() {
                 }`}
               >
                 <div>
-                  <p className="text-sm font-semibold text-[#111827]">{n.title}</p>
-                  <p className="text-xs text-[#4B5563]">{n.description}</p>
-                  <p className="text-[11px] text-[#4B5563] mt-0.5">{n.timestamp}</p>
+                  <p className="text-sm font-semibold text-[#111827]">{localizedN.title}</p>
+                  <p className="text-xs text-[#4B5563]">{localizedN.description}</p>
+                  <p className="text-[11px] text-[#4B5563] mt-0.5">{localizedN.timestamp}</p>
                 </div>
                 {!n.read && (
                   <button
@@ -113,7 +118,8 @@ export function SettingsPage() {
                   </button>
                 )}
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </section>
@@ -164,7 +170,16 @@ export function SettingsPage() {
               {t.settings.accountEmail}: {user?.email || data.farmerProfile.email}
             </p>
             <p className="text-[#4B5563]">
-              {t.settings.registeredDistrict}: {user?.district || data.farmerProfile.district}
+              {t.settings.registeredDistrict}:{' '}
+              {translateDistrictText(
+                isBuyer
+                  ? user?.district || ''
+                  : normalizeFarmerDistrict(
+                      user?.businessOrVillage || data.farmerProfile.businessOrVillage,
+                      user?.district || data.farmerProfile.district
+                    ),
+                currentLang
+              )}
             </p>
           </div>
 

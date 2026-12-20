@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getRoleDashboardPath, UserRole } from '../data/types';
 import { filterNotificationsForRole, getIntlLocale } from '../utils/format';
+import { translateNotificationItem } from '../utils/translateData';
 import { LanguageSelector } from './LanguageSelector';
 import { Logo } from './Logo';
 import { triggerOnboardingTour } from './OnboardingGuideModal';
@@ -167,7 +168,9 @@ export function TopBar({ variant, onOpenQuickRegister, onOpenMobileDrawer }: Top
                       {t.topbar.noNotifications}
                     </p>
                   ) : (
-                    visibleNotifications.slice(0, 5).map((n) => (
+                    visibleNotifications.slice(0, 5).map((n) => {
+                      const localizedN = translateNotificationItem(n, lang);
+                      return (
                       <button
                         key={n.id}
                         type="button"
@@ -185,11 +188,12 @@ export function TopBar({ variant, onOpenQuickRegister, onOpenMobileDrawer }: Top
                           n.read ? 'opacity-75' : 'bg-[#DCFCE7]/30'
                         }`}
                       >
-                        <p className="text-xs font-semibold text-[#111827]">{n.title}</p>
-                        <p className="text-[11px] text-[#4B5563] mt-0.5 line-clamp-2">{n.description}</p>
-                        <p className="text-[10px] text-[#4B5563] mt-1">{n.timestamp}</p>
+                        <p className="text-xs font-semibold text-[#111827]">{localizedN.title}</p>
+                        <p className="text-[11px] text-[#4B5563] mt-0.5 line-clamp-2">{localizedN.description}</p>
+                        <p className="text-[10px] text-[#4B5563] mt-1">{localizedN.timestamp}</p>
                       </button>
-                    ))
+                      );
+                    })
                   )}
                 </div>
                 {(isFarmer || isBuyer) && (

@@ -11,12 +11,14 @@ import { handoverService } from '../../services/handoverService';
 import { buildPickupQueueItems, PickupQueueItem } from '../../services/supabaseDataService';
 import { formatINR, formatNumberIN } from '../../utils/format';
 import { BatchHandover } from '../../utils/hashChain';
+import { translateDistrictText } from '../../utils/translateData';
 
 function HandoverProgressDots({ stages }: { stages: PickupQueueItem['stagesDone'] }) {
+  const { t } = useLanguage();
   const steps = [
-    { label: 'Aggregator', done: stages.aggregator },
-    { label: 'Transporter', done: stages.transporter },
-    { label: 'Retailer', done: stages.retailer },
+    { label: t.transporter.aggregatorLabel, done: stages.aggregator },
+    { label: t.transporter.transporterLabel, done: stages.transporter },
+    { label: t.transporter.retailerLabel, done: stages.retailer },
   ];
 
   return (
@@ -47,7 +49,7 @@ function HandoverProgressDots({ stages }: { stages: PickupQueueItem['stagesDone'
 
 export function TransporterPickupQueuePage() {
   const { data } = useAppData();
-  const { t, tCrop } = useLanguage();
+  const { lang, t, tCrop } = useLanguage();
   const [handovers, setHandovers] = useState<BatchHandover[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'active' | 'completed'>('active');
@@ -124,16 +126,16 @@ export function TransporterPickupQueuePage() {
 
       {loading ? (
         <div className="rounded-2xl border border-[#E2E8E2] bg-white p-6 text-sm text-[#4B5563] shadow-sm">
-          Loading pickup queue...
+          {t.transporter.loadingQueue}
         </div>
       ) : visibleItems.length === 0 ? (
         <EmptyState
           icon={<Package className="h-6 w-6" aria-hidden="true" />}
-          title={tab === 'active' ? 'No orders waiting for pickup right now.' : 'No completed deliveries yet.'}
+          title={tab === 'active' ? t.transporter.noReadyPickups : t.transporter.noCompletedDeliveries}
           description={
             tab === 'active'
-              ? 'Accepted and confirmed buyer orders awaiting pickup or transit will appear here.'
-              : 'Delivered orders will appear in this completed tab.'
+              ? t.transporter.noReadyDesc
+              : t.transporter.noCompletedDesc
           }
         />
       ) : (
@@ -163,7 +165,7 @@ export function TransporterPickupQueuePage() {
                       </span>
                     </h2>
                     <span className="text-xs font-bold text-[#166534] tabular-nums">
-                      {formatINR(item.pricePerKg)}/kg
+                      {formatINR(item.pricePerKg)}/{t.units.kg}
                     </span>
                   </div>
                 </div>
@@ -172,15 +174,15 @@ export function TransporterPickupQueuePage() {
                   <div className="flex items-start gap-2">
                     <MapPin className="h-3.5 w-3.5 text-[#166534] mt-0.5 shrink-0" aria-hidden="true" />
                     <p className="text-[#111827]">
-                      <span className="font-bold">From:</span> {item.farmerName} •{' '}
-                      <span className="text-[#4B5563]">{item.farmerLocation}</span>
+                      <span className="font-bold">{t.transporter.fromLabel}:</span> {item.farmerName} •{' '}
+                      <span className="text-[#4B5563]">{translateDistrictText(item.farmerLocation, lang)}</span>
                     </p>
                   </div>
                   <div className="flex items-start gap-2">
                     <MapPin className="h-3.5 w-3.5 text-[#D97706] mt-0.5 shrink-0" aria-hidden="true" />
                     <p className="text-[#111827]">
-                      <span className="font-bold">To:</span> {item.buyerName} •{' '}
-                      <span className="text-[#4B5563]">{item.deliveryHub}</span>
+                      <span className="font-bold">{t.transporter.toLabel}:</span> {item.buyerName} •{' '}
+                      <span className="text-[#4B5563]">{translateDistrictText(item.deliveryHub, lang)}</span>
                     </p>
                   </div>
                 </div>

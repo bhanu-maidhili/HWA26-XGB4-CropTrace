@@ -15,6 +15,15 @@ import {
 } from '../../utils/buyerFeedback';
 import { computeQualityFairPrice } from '../../utils/qualityPricing';
 import { checkRateLimit, guardRateLimit, resetRateLimit } from '../../utils/rateLimiter';
+import {
+  formatCropWithVariety,
+  normalizeFarmerDistrict,
+  translateDistrictText,
+  translateIrrigation,
+  translateNotificationItem,
+  translateRoleOrStage,
+  translateSoil,
+} from '../../utils/translateData';
 import { authService, parseAuthIdentifier } from '../authService';
 import { farmService } from '../farmService';
 import { marketService } from '../marketService';
@@ -448,5 +457,28 @@ describe('CropTrace core logic & services', () => {
     expect(isOnboardingCompleted()).toBe(false);
     markOnboardingCompleted();
     expect(isOnboardingCompleted()).toBe(true);
+  });
+
+  it('translates DB seeds, roles, districts, crop varieties, and notifications across EN/TE/HI', () => {
+    expect(translateSoil('Red Soil', 'te')).toBe('ఎర్ర నేల');
+    expect(translateIrrigation('Drip + Canal', 'hi')).toBe('ड्रिप + नहर');
+    expect(translateRoleOrStage('aggregator', 'te')).toBe('అగ్రిగేటర్');
+    expect(translateDistrictText('Anakapalli District, Andhra Pradesh', 'hi')).toContain('अनकापल्ली');
+    expect(normalizeFarmerDistrict('Anakapalli, Andhra Pradesh', 'Guntur District, Andhra Pradesh')).toBe(
+      'Anakapalli District, Andhra Pradesh'
+    );
+    expect(
+      formatCropWithVariety(
+        'BPT-5204 Sona Masoori Paddy',
+        'BPT-5204',
+        (s) => s,
+        (s) => s
+      )
+    ).toBe('BPT-5204 Sona Masoori Paddy');
+
+    const ntf = INITIAL_APP_DATA.notifications[0];
+    const teNtf = translateNotificationItem(ntf, 'te');
+    expect(teNtf.title).not.toBe(ntf.title);
+    expect(teNtf.timestamp).not.toContain('Today');
   });
 });

@@ -3,11 +3,13 @@ import { Calendar, CheckCircle2, Plus, Sprout, Trash2, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { BackToDashboard } from '../../components/BackToDashboard';
 import { DeleteConfirmModal } from '../../components/DeleteConfirmModal';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppData } from '../../context/AppDataContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Crop } from '../../data/types';
 import { formatDateShort } from '../../utils/format';
+import { translateKnownText } from '../../utils/translateData';
 
 const COMMON_CROP_NAMES = [
   'Guntur Sannam Chilli',
@@ -29,7 +31,7 @@ const COMMON_VARIETIES = [
 
 export function CropsPage() {
   const { data, addCrop, deleteCrop, addCultivationRecord } = useAppData();
-  const { t, tCrop, tVariety, tPlot } = useLanguage();
+  const { lang, t, tCrop, tVariety, tPlot } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [addOpen, setAddOpen] = useState(false);
@@ -66,15 +68,15 @@ export function CropsPage() {
     e.preventDefault();
     const parsedAcres = Number(areaAcres);
     if (!name.trim() || !variety.trim() || !landId) {
-      setCropError('Crop name, variety, and land plot are required.');
+      setCropError(t.pages.crops.requiredErr);
       return;
     }
     if (!Number.isFinite(parsedAcres) || parsedAcres <= 0) {
-      setCropError('Area (Acres) must be greater than 0.');
+      setCropError(t.pages.crops.acresPositiveErr);
       return;
     }
     if (expectedHarvestDate && sowingDate && expectedHarvestDate < sowingDate) {
-      setCropError('Harvest schedule cannot be earlier than sowing date.');
+      setCropError(t.pages.crops.dateOrderErr);
       return;
     }
     setCropError('');
@@ -113,14 +115,17 @@ export function CropsPage() {
             <p className="text-sm text-[#4B5563]">{t.pages.crops.subtitle}</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setAddOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#166534] hover:bg-[#14532D] px-4 py-2.5 text-xs font-bold text-white transition self-start"
-        >
-          <Plus className="h-4 w-4" />
-          {t.pages.crops.addBtn}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <PageVoiceButton text={t.voiceScripts.crops} />
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#166534] hover:bg-[#14532D] px-4 py-2.5 text-xs font-bold text-white transition"
+          >
+            <Plus className="h-4 w-4" />
+            {t.pages.crops.addBtn}
+          </button>
+        </div>
       </div>
 
       {toastMsg && (
@@ -167,12 +172,12 @@ export function CropsPage() {
                 <div className="flex flex-wrap items-center gap-3 text-xs">
                   <div className="rounded-xl bg-[#F8FAF8] border border-[#E2E8E2] px-3 py-2">
                     <span className="text-[#4B5563] block">{t.pages.crops.sowingDate}</span>
-                    <strong className="text-[#111827]">{formatDateShort(crop.sowingDate)}</strong>
+                    <strong className="text-[#111827]">{formatDateShort(crop.sowingDate, lang)}</strong>
                   </div>
                   <div className="rounded-xl bg-[#F8FAF8] border border-[#E2E8E2] px-3 py-2">
                     <span className="text-[#4B5563] block">{t.pages.crops.harvestSchedule}</span>
                     <strong className="text-[#166534]">
-                      {formatDateShort(crop.expectedHarvestDate)}
+                      {formatDateShort(crop.expectedHarvestDate, lang)}
                     </strong>
                   </div>
                   <button
@@ -205,13 +210,13 @@ export function CropsPage() {
                       className="rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-3 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <strong className="text-[#111827]">{rec.activity}</strong>
+                        <strong className="text-[#111827]">{translateKnownText(rec.activity, lang)}</strong>
                         <span className="inline-flex items-center gap-1 text-[#4B5563]">
                           <Calendar className="h-3 w-3" />
-                          {formatDateShort(rec.date)}
+                          {formatDateShort(rec.date, lang)}
                         </span>
                       </div>
-                      <p className="mt-1 text-[#4B5563]">{rec.notes}</p>
+                      <p className="mt-1 text-[#4B5563]">{translateKnownText(rec.notes, lang)}</p>
                     </div>
                   ))}
                 </div>
@@ -232,7 +237,7 @@ export function CropsPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#E2E8E2]">
-              <h2 className="font-heading text-lg font-bold text-[#111827]">Register Crop</h2>
+              <h2 className="font-heading text-lg font-bold text-[#111827]">{t.pages.crops.registerCropTitle}</h2>
               <button
                 type="button"
                 aria-label="Close register crop modal"
@@ -245,7 +250,7 @@ export function CropsPage() {
             <form onSubmit={handleRegisterCrop} className="mt-4 space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-[#111827] mb-1">
-                  Crop Name (Select or Type Custom)
+                  {t.pages.crops.cropNameCustom}
                 </label>
                 <input
                   type="text"
@@ -253,7 +258,7 @@ export function CropsPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Select or type custom crop..."
+                  placeholder={t.pages.crops.selectOrTypeCrop}
                   className="w-full rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3 py-2 text-sm"
                 />
                 <datalist id="crop-name-suggestions">
@@ -265,7 +270,7 @@ export function CropsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#111827] mb-1">
-                    Crop Variety (Select or Type)
+                    {t.pages.crops.varietyCustom}
                   </label>
                   <input
                     type="text"
@@ -273,7 +278,7 @@ export function CropsPage() {
                     required
                     value={variety}
                     onChange={(e) => setVariety(e.target.value)}
-                    placeholder="Select or type variety..."
+                    placeholder={t.pages.crops.selectOrTypeVariety}
                     className="w-full rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3 py-2 text-sm"
                   />
                   <datalist id="crop-variety-suggestions">
@@ -283,7 +288,7 @@ export function CropsPage() {
                   </datalist>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#111827] mb-1">Acres</label>
+                  <label className="block text-xs font-semibold text-[#111827] mb-1">{t.pages.crops.acresLabel}</label>
                   <input
                     type="number"
                     step="0.1"
@@ -296,7 +301,7 @@ export function CropsPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#111827] mb-1">Select Land</label>
+                <label className="block text-xs font-semibold text-[#111827] mb-1">{t.pages.crops.selectLand}</label>
                 <select
                   value={landId}
                   onChange={(e) => setLandId(e.target.value)}
@@ -304,14 +309,14 @@ export function CropsPage() {
                 >
                   {data.lands.map((l) => (
                     <option key={l.id} value={l.id}>
-                      {l.name} (Survey {l.surveyNo} — {l.areaAcres} Acres)
+                      {tPlot(l.name)} ({t.pages.lands.surveyNo} {l.surveyNo} — {l.areaAcres} {t.units.acres})
                     </option>
                   ))}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#111827] mb-1">Sowing Date</label>
+                  <label className="block text-xs font-semibold text-[#111827] mb-1">{t.pages.crops.sowingDate}</label>
                   <input
                     type="date"
                     required
@@ -322,7 +327,7 @@ export function CropsPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#111827] mb-1">
-                    Harvest Schedule
+                    {t.pages.crops.harvestSchedule}
                   </label>
                   <input
                     type="date"
@@ -342,7 +347,7 @@ export function CropsPage() {
                 type="submit"
                 className="w-full rounded-xl bg-[#166534] hover:bg-[#14532D] py-2.5 text-sm font-bold text-white transition"
               >
-                Save Crop Registration
+                {t.pages.crops.saveCropReg}
               </button>
             </form>
           </div>
@@ -361,7 +366,7 @@ export function CropsPage() {
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#E2E8E2]">
               <h2 className="font-heading text-lg font-bold text-[#111827]">
-                Log Cultivation Record — {recordTarget.name}
+                {t.pages.crops.logRecordTitle} — {tCrop(recordTarget.name)}
               </h2>
               <button
                 type="button"
@@ -374,7 +379,7 @@ export function CropsPage() {
             </div>
             <form onSubmit={handleAddRecord} className="mt-4 space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-[#111827] mb-1">Date</label>
+                <label className="block text-xs font-semibold text-[#111827] mb-1">{t.pages.crops.dateLabel}</label>
                 <input
                   type="date"
                   required
@@ -384,23 +389,23 @@ export function CropsPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#111827] mb-1">Activity</label>
+                <label className="block text-xs font-semibold text-[#111827] mb-1">{t.pages.crops.activityLabel}</label>
                 <input
                   type="text"
                   required
                   value={activity}
                   onChange={(e) => setActivity(e.target.value)}
-                  placeholder="e.g. Drip Potash Application"
+                  placeholder={t.pages.crops.activityPlaceholder}
                   className="w-full rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#111827] mb-1">Field Notes</label>
+                <label className="block text-xs font-semibold text-[#111827] mb-1">{t.pages.crops.notesLabel}</label>
                 <textarea
                   rows={2}
                   value={recNotes}
                   onChange={(e) => setRecNotes(e.target.value)}
-                  placeholder="Dosage, weather, or canopy observation..."
+                  placeholder={t.pages.crops.notesPlaceholder}
                   className="w-full rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3 py-2 text-sm"
                 />
               </div>
@@ -408,7 +413,7 @@ export function CropsPage() {
                 type="submit"
                 className="w-full rounded-xl bg-[#166534] hover:bg-[#14532D] py-2.5 text-sm font-bold text-white transition"
               >
-                Save Cultivation Record
+                {t.pages.crops.saveRecordBtn}
               </button>
             </form>
           </div>
@@ -417,14 +422,14 @@ export function CropsPage() {
 
       <DeleteConfirmModal
         open={Boolean(deleteTarget)}
-        itemLabel={deleteTarget ? `${deleteTarget.name} (${deleteTarget.variety})` : ''}
+        itemLabel={deleteTarget ? `${tCrop(deleteTarget.name)} (${tVariety(deleteTarget.variety)})` : ''}
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => {
           if (!deleteTarget) return;
-          const label = deleteTarget.name;
+          const label = tCrop(deleteTarget.name);
           deleteCrop(deleteTarget.id);
           setDeleteTarget(null);
-          setToastMsg(`Deleted crop record "${label}" and logged to audit trail.`);
+          setToastMsg(`${t.pages.crops.deletedToastPrefix} "${label}" ${t.pages.crops.deletedToastSuffix}`);
         }}
       />
     </div>

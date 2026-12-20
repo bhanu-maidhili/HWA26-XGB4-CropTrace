@@ -23,12 +23,20 @@
   }
 }
 
-html[lang="te"], html[lang="te"] body, html[lang="te"] h1, html[lang="te"] h2, html[lang="te"] h3, html[lang="te"] h4, html[lang="te"] .font-heading {
-  font-family: 'Noto Sans Telugu', 'Inter', sans-serif !important;
+[lang="te"], html[lang="te"], html[lang="te"] body, html[lang="te"] h1, html[lang="te"] h2, html[lang="te"] h3, html[lang="te"] h4, html[lang="te"] .font-heading {
+  font-family: 'Noto Sans Telugu', 'Inter', system-ui, sans-serif !important;
 }
 
-html[lang="hi"], html[lang="hi"] body, html[lang="hi"] h1, html[lang="hi"] h2, html[lang="hi"] h3, html[lang="hi"] h4, html[lang="hi"] .font-heading {
-  font-family: 'Noto Sans Devanagari', 'Inter', sans-serif !important;
+[lang="hi"], html[lang="hi"], html[lang="hi"] body, html[lang="hi"] h1, html[lang="hi"] h2, html[lang="hi"] h3, html[lang="hi"] h4, html[lang="hi"] .font-heading {
+  font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif !important;
+}
+
+html[lang="te"] .font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Noto Sans Telugu', monospace;
+}
+
+html[lang="hi"] .font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Noto Sans Devanagari', monospace;
 }
 
 .tabular-nums {

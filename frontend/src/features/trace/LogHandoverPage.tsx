@@ -23,18 +23,12 @@ import { PublicTraceResult, supabaseDataService } from '../../services/supabaseD
 import { formatDateShort, formatNumberIN } from '../../utils/format';
 import { BatchHandover } from '../../utils/hashChain';
 import { extractBatchCode } from '../buyer/BuyerVerificationPage';
+import { translateDistrictText, translateRoleOrStage } from '../../utils/translateData';
 import { HandoverForm } from './HandoverForm';
-
-const STAGE_DISPLAY: Record<string, string> = {
-  harvest: '1. Farm Harvest',
-  aggregator: '2. Aggregator',
-  transporter: '3. Transporter',
-  retailer: '4. Retailer',
-};
 
 export function LogHandoverPage() {
   const { data } = useAppData();
-  const { t } = useLanguage();
+  const { lang, t, tCrop, tVariety } = useLanguage();
   const [searchParams] = useSearchParams();
 
   const [manualInput, setManualInput] = useState('');
@@ -148,7 +142,7 @@ export function LogHandoverPage() {
   const startQrCamera = async () => {
     setQrError('');
     if (!navigator.mediaDevices?.getUserMedia) {
-      setQrError('Live camera is not supported here. Upload a QR image or type a Batch ID.');
+      setQrError(t.transporter.qrUnsupported);
       return;
     }
     try {
@@ -161,7 +155,7 @@ export function LogHandoverPage() {
       qrStreamRef.current = stream;
       setQrCameraActive(true);
     } catch {
-      setQrError('Camera access was denied or unavailable.');
+      setQrError(t.transporter.qrDenied);
     }
   };
 
@@ -187,7 +181,7 @@ export function LogHandoverPage() {
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const qr = jsQR(imageData.data, imageData.width, imageData.height);
         if (qr?.data) selectBatch(qr.data);
-        else setQrError('No valid CropTrace QR code found in that image.');
+        else setQrError(t.transporter.qrDecodeErr);
       } finally {
         URL.revokeObjectURL(objectUrl);
       }
@@ -238,7 +232,7 @@ export function LogHandoverPage() {
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] px-4 py-2.5 text-xs font-bold text-white transition"
             >
               <X className="h-4 w-4" aria-hidden="true" />
-              Stop QR Camera
+              {t.transporter.stopQrCamera}
             </button>
           ) : (
             <button
@@ -247,13 +241,13 @@ export function LogHandoverPage() {
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#166534] hover:bg-[#14532D] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition"
             >
               <Camera className="h-4 w-4" aria-hidden="true" />
-              Scan Batch QR
+              {t.transporter.scanBatchQr}
             </button>
           )}
 
           <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] hover:bg-[#F1F5F1] px-4 py-2.5 text-xs font-bold text-[#111827] transition">
             <Upload className="h-4 w-4 text-[#166534]" aria-hidden="true" />
-            <span>Upload QR Image</span>
+            <span>{t.transporter.uploadQrImage}</span>
             <input type="file" accept="image/*" onChange={handleQrImageUpload} className="hidden" />
           </label>
         </div>
@@ -268,7 +262,7 @@ export function LogHandoverPage() {
               className="h-60 w-full rounded-xl object-cover"
             />
             <p className="text-center text-xs font-medium text-[#DCFCE7] pb-1">
-              Point camera at a CropTrace QR passport — decoding runs automatically.
+              {t.transporter.qrScanningHint}
             </p>
           </div>
         )}
@@ -288,14 +282,14 @@ export function LogHandoverPage() {
         >
           <div className="flex-1">
             <label htmlFor="handover-batch-input" className="block text-xs font-semibold text-[#111827] mb-1">
-              Or Enter Batch ID
+              {t.transporter.orEnterBatchId}
             </label>
             <input
               id="handover-batch-input"
               type="text"
               value={manualInput}
               onChange={(e) => setManualInput(e.target.value)}
-              placeholder="e.g. CT-104"
+              placeholder={t.pages.buyerVerification.manualPlaceholder}
               className="w-full min-h-[44px] rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3.5 py-2 text-sm text-[#111827] focus:border-[#166534] focus:bg-white focus:outline-none"
             />
           </div>
@@ -304,12 +298,12 @@ export function LogHandoverPage() {
             className="sm:self-end min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#166534] hover:bg-[#14532D] px-5 py-2.5 text-xs font-bold text-white transition"
           >
             <QrCode className="h-4 w-4" aria-hidden="true" />
-            Load Batch
+            {t.transporter.loadBatchBtn}
           </button>
         </form>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold text-[#4B5563]">Quick-Select:</span>
+          <span className="font-semibold text-[#4B5563]">{t.transporter.quickSelectLabel}:</span>
           {['CT-104', 'CT-103', 'CT-102'].map((code) => (
             <button
               key={code}
@@ -337,10 +331,10 @@ export function LogHandoverPage() {
             <CheckCircle2 className="h-5 w-5 text-[#166534] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <p className="text-sm font-bold text-[#166534]">
-                Handover Step #{toastSuccess.sequenceNo} Sealed &amp; Audited ({toastSuccess.batchId})
+                {t.transporter.handoverSealedPrefix} #{toastSuccess.sequenceNo} {t.transporter.handoverSealedMid} ({toastSuccess.batchId})
               </p>
               <p className="text-xs text-[#14532D] font-mono mt-0.5">
-                Lock Code: {toastSuccess.eventHash.slice(0, 20)}... ({toastSuccess.savedRemotely ? 'Synced to Supabase' : 'Saved locally'})
+                {t.transporter.lockCodeLabel}: {toastSuccess.eventHash.slice(0, 20)}... ({toastSuccess.savedRemotely ? t.transporter.syncedSupabase : t.transporter.savedLocally})
               </p>
             </div>
           </div>
@@ -348,7 +342,7 @@ export function LogHandoverPage() {
             to={`/trace/${toastSuccess.batchId}`}
             className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#166534] hover:bg-[#14532D] px-4 py-2 text-xs font-bold text-white shrink-0 transition"
           >
-            <span>View Consumer Journey</span>
+            <span>{t.transporter.viewConsumerJourney}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </section>
@@ -369,43 +363,43 @@ export function LogHandoverPage() {
             {loadingBatch ? (
               <div className="flex items-center gap-2 text-xs text-[#4B5563] py-4">
                 <Loader2 className="h-4 w-4 animate-spin text-[#166534]" />
-                <span>Loading batch &amp; handover history...</span>
+                <span>{t.transporter.loadingBatchHistory}</span>
               </div>
             ) : (
               <>
                 <div>
                   <h2 className="font-heading text-lg font-extrabold text-[#111827]">
-                    {batch ? batch.cropName : `Batch ${selectedBatchId}`}
+                    {batch ? tCrop(batch.cropName) : `${t.pages.buyerOrders.batch} ${selectedBatchId}`}
                   </h2>
                   <p className="text-xs text-[#4B5563] mt-0.5">
                     {batch
-                      ? `${batch.variety} • ${formatNumberIN(batch.quantityKg)} kg • Harvested ${formatDateShort(batch.harvestDate)}`
-                      : 'Custom / external batch ID ready for handover chain'}
+                      ? `${tVariety(batch.variety)} • ${formatNumberIN(batch.quantityKg)} ${t.units.kg} • ${t.pages.harvests.harvestedOn} ${formatDateShort(batch.harvestDate, lang)}`
+                      : t.transporter.customBatchReady}
                   </p>
                 </div>
 
                 <div className="rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-3.5 space-y-1.5">
-                  <p className="text-[11px] font-bold uppercase text-[#4B5563]">Last Recorded Stage</p>
+                  <p className="text-[11px] font-bold uppercase text-[#4B5563]">{t.transporter.lastRecordedStage}</p>
                   {latestHandover ? (
                     <>
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold text-[#166534]">
-                          Step {latestHandover.sequence_no}: {STAGE_DISPLAY[latestHandover.stage] || latestHandover.stage}
+                          {t.transporter.stepLabel} {latestHandover.sequence_no}: {translateRoleOrStage(latestHandover.stage, lang)}
                         </span>
                         <span className="text-xs font-bold text-[#111827] tabular-nums">
-                          ₹{latestHandover.price_per_kg}/kg
+                          ₹{latestHandover.price_per_kg}/{t.units.kg}
                         </span>
                       </div>
                       <p className="text-xs text-[#111827] font-medium">
-                        {latestHandover.handler_name} • {latestHandover.location}
+                        {latestHandover.handler_name} • {translateDistrictText(latestHandover.location, lang)}
                       </p>
                       <p className="font-mono text-[11px] text-[#4B5563] truncate">
-                        Hash: {latestHandover.event_hash}
+                        {latestHandover.event_hash}
                       </p>
                     </>
                   ) : (
                     <p className="text-xs text-[#4B5563]">
-                      No handovers logged yet. Next record will start from <span className="font-mono font-bold">GENESIS</span>.
+                      {t.transporter.noHandoversBatch}
                     </p>
                   )}
                 </div>
@@ -415,7 +409,7 @@ export function LogHandoverPage() {
                   className="inline-flex w-full min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] hover:bg-[#DCFCE7]/50 hover:border-[#166534] px-4 py-2 text-xs font-bold text-[#166534] transition"
                 >
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  <span>Open Public Trace Passport</span>
+                  <span>{t.transporter.openPublicPassport}</span>
                 </Link>
               </>
             )}

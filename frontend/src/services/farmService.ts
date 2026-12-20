@@ -9,6 +9,7 @@ import {
   QualityGrade,
 } from '../data/types';
 import { createId } from '../utils/format';
+import { normalizeFarmerDistrict } from '../utils/translateData';
 
 export const DATA_STORAGE_KEY = 'croptrace_app_data_v1';
 
@@ -162,9 +163,15 @@ export const farmService: FarmService = {
                 ? ('admin' as const)
                 : ('farmer' as const)),
       }));
+      const rawProfile = parsed.farmerProfile ?? INITIAL_APP_DATA.farmerProfile;
+      const normalizedProfile = {
+        ...rawProfile,
+        district: normalizeFarmerDistrict(rawProfile.businessOrVillage, rawProfile.district),
+      };
       return {
         ...INITIAL_APP_DATA,
         ...parsed,
+        farmerProfile: normalizedProfile,
         listings: mergedListings,
         notifications: mergedNotifications,
       };

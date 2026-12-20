@@ -11,10 +11,11 @@ import { buildPickupQueueItems } from '../../services/supabaseDataService';
 import { formatINR, formatNumberIN } from '../../utils/format';
 import { BatchHandover, verifyHashChain } from '../../utils/hashChain';
 import { onPhotoError, resolvePhotoSrc } from '../../utils/imageFallback';
+import { translateDistrictText, translateRoleOrStage } from '../../utils/translateData';
 
 export function TransporterDashboard() {
   const { data } = useAppData();
-  const { t, tCrop } = useLanguage();
+  const { lang, t, tCrop } = useLanguage();
   const [handovers, setHandovers] = useState<BatchHandover[]>([]);
   const [verifiedBatches, setVerifiedBatches] = useState(0);
 
@@ -146,7 +147,7 @@ export function TransporterDashboard() {
                     {formatNumberIN(item.quantityKg)} {t.units.kg} {tCrop(item.cropName)}
                   </p>
                   <p className="text-[#4B5563] mt-0.5 truncate">
-                    {item.farmerName} ({item.farmerLocation}) → {item.buyerName}
+                    {item.farmerName} ({translateDistrictText(item.farmerLocation, lang)}) → {item.buyerName}
                   </p>
                 </div>
                 <div className="flex items-center justify-between gap-2 pt-1">
@@ -200,10 +201,10 @@ export function TransporterDashboard() {
                   <div className="min-w-0">
                     <p className="font-bold text-[#111827] truncate">
                       <span className="font-mono text-[#166534]">{ho.batch_id}</span> • {t.transporter.stepLabel}{' '}
-                      {ho.sequence_no} ({ho.stage})
+                      {ho.sequence_no} ({translateRoleOrStage(ho.stage, lang)})
                     </p>
                     <p className="text-[#4B5563] truncate">
-                      {ho.handler_name} • {ho.location}
+                      {ho.handler_name} • {translateDistrictText(ho.location, lang)}
                     </p>
                   </div>
                 </div>

@@ -42,6 +42,13 @@ import {
 import { formatDateShort, formatINR, formatNumberIN, getBatchTraceUrl, kgToQuintals } from '../../utils/format';
 import { BatchHandover, HashChainVerification, verifyHashChain } from '../../utils/hashChain';
 import { onPhotoError, resolvePhotoSrc } from '../../utils/imageFallback';
+import {
+  translateDistrictText,
+  translateIrrigation,
+  translateKnownText,
+  translateRoleOrStage,
+  translateSoil,
+} from '../../utils/translateData';
 import { HandoverForm } from './HandoverForm';
 
 const POST_HARVEST_STAGES = new Set(['aggregator', 'transporter', 'retailer']);
@@ -70,7 +77,7 @@ export function PublicTracePage() {
   const { batchId = '' } = useParams<{ batchId: string }>();
   const { data } = useAppData();
   const { user } = useAuth();
-  const { lang, t, tCrop, tPlot, tStatus, tDisease } = useLanguage();
+  const { lang, t, tCrop, tPlot, tStatus, tDisease, tVariety } = useLanguage();
   const navigate = useNavigate();
 
   const fallbackRoute = user
@@ -287,7 +294,7 @@ export function PublicTracePage() {
           <main className="mx-auto max-w-lg px-4 py-16">
             <div className="rounded-2xl border border-[#E2E8E2] bg-white p-8 text-center shadow-sm flex flex-col items-center gap-3">
               <Loader2 className="h-7 w-7 animate-spin text-[#166534]" />
-              <p className="text-sm font-semibold text-[#111827]">Verifying origin record...</p>
+              <p className="text-sm font-semibold text-[#111827]">{t.pages.buyerOrders.syncingHandovers}</p>
             </div>
           </main>
         ) : !batch && !landFromId ? (
@@ -486,8 +493,8 @@ export function PublicTracePage() {
 
                         <p className="text-sm text-[#4B5563]">
                           {batch
-                            ? `${t.pages.crops.varietyLabel}: ${batch.variety} • ${formatNumberIN(batch.quantityKg)} ${t.units.kg} (${kgToQuintals(batch.quantityKg, t.units.qtl)})`
-                            : `${t.pages.lands.surveyNo} ${land?.surveyNo} • ${land?.areaAcres} ${t.units.acres} • ${land?.soilType}`}
+                            ? `${t.pages.crops.varietyLabel}: ${tVariety(batch.variety)} • ${formatNumberIN(batch.quantityKg)} ${t.units.kg} (${kgToQuintals(batch.quantityKg, t.units.qtl)})`
+                            : `${t.pages.lands.surveyNo} ${land?.surveyNo} • ${land?.areaAcres} ${t.units.acres} • ${translateSoil(land?.soilType || '', lang)}`}
                         </p>
 
                         {isBuyerOrPublic && isDelivered && traceFairSharePct !== null && (
@@ -523,7 +530,7 @@ export function PublicTracePage() {
                         <p className="text-[11px] font-semibold uppercase text-[#4B5563]">{t.pages.buyerVerification.farmerLabel}</p>
                         <p className="text-sm font-bold text-[#111827]">{farmerDisplayName}</p>
                         <p className="text-xs text-[#4B5563]">
-                          {land?.village || remoteTrace?.farmerVillage || 'Anakapalli'}, {farmerDisplayDistrict}
+                          {translateDistrictText(land?.village || remoteTrace?.farmerVillage || 'Anakapalli', lang)}, {translateDistrictText(farmerDisplayDistrict, lang)}
                         </p>
                       </div>
                     </div>
@@ -532,10 +539,10 @@ export function PublicTracePage() {
                       <div>
                         <p className="text-[11px] font-semibold uppercase text-[#4B5563]">{t.pages.trace.farmOrigin}</p>
                         <p className="text-sm font-bold text-[#111827]">
-                          {land ? `${tPlot(land.name)} (${t.pages.lands.surveyNo} ${land.surveyNo})` : 'Anakapalli Registered Plot'}
+                          {land ? `${tPlot(land.name)} (${t.pages.lands.surveyNo} ${land.surveyNo})` : translateDistrictText('Anakapalli', lang)}
                         </p>
                         <p className="text-xs text-[#4B5563]">
-                          {land ? `${land.areaAcres} ${t.units.acres} • ${land.irrigationType}` : 'Andhra Pradesh'}
+                          {land ? `${land.areaAcres} ${t.units.acres} • ${translateIrrigation(land.irrigationType, lang)}` : translateDistrictText('Andhra Pradesh', lang)}
                         </p>
                       </div>
                     </div>
@@ -587,7 +594,7 @@ export function PublicTracePage() {
                             ? traceFairSharePct !== null
                               ? `${traceFairSharePct}%`
                               : t.pages.trace.pendingRetail
-                            : `${batch.grade}${batch.moisturePercent ? ` • ${batch.moisturePercent}%` : ''}`}
+                            : `${tStatus(batch.grade)}${batch.moisturePercent ? ` • ${batch.moisturePercent}%` : ''}`}
                         </p>
                       </div>
                     </div>
@@ -651,7 +658,7 @@ export function PublicTracePage() {
 
                                 <p className="text-xs text-[#4B5563]">
                                   <span className="font-semibold text-[#166534]">{ho.handler_name}</span> (
-                                  {ho.handler_role}) • {ho.location}
+                                  {translateRoleOrStage(ho.handler_role, lang)}) • {translateDistrictText(ho.location, lang)}
                                 </p>
 
                                 <img
@@ -664,13 +671,13 @@ export function PublicTracePage() {
 
                                 {ho.notes && (
                                   <p className="text-xs text-[#111827] bg-white rounded-lg p-2.5 border border-[#E2E8E2]">
-                                    {ho.notes}
+                                    {translateKnownText(ho.notes, lang)}
                                   </p>
                                 )}
 
                                 <details className="group text-[11px] text-[#4B5563]">
                                   <summary className="cursor-pointer select-none inline-flex items-center gap-1 font-semibold text-[#166534] hover:underline">
-                                    <span>Security Proof (Technical Details)</span>
+                                    <span>{t.pages.buyerVerification.securityProof}</span>
                                     <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
                                   </summary>
                                   <div className="mt-2 rounded-lg border border-[#E2E8E2] bg-white p-2.5 font-mono text-[10px] space-y-1 break-all">
@@ -695,16 +702,16 @@ export function PublicTracePage() {
                               <CheckCircle2 className="h-3.5 w-3.5" />
                             </span>
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <h3 className="text-sm font-bold text-[#111827]">{ev.stage}</h3>
+                              <h3 className="text-sm font-bold text-[#111827]">{translateKnownText(ev.stage, lang)}</h3>
                               <span className="text-xs font-medium text-[#4B5563]">
                                 {formatDateShort(ev.date, lang)}
                               </span>
                             </div>
                             <p className="mt-1 text-xs text-[#4B5563]">
-                              <span className="font-semibold text-[#166534]">{ev.actor}</span> • {ev.location}
+                              <span className="font-semibold text-[#166534]">{ev.actor}</span> • {translateDistrictText(ev.location, lang)}
                             </p>
                             <p className="mt-1 text-xs text-[#111827] bg-[#F8FAF8] rounded-xl p-2.5 border border-[#E2E8E2]">
-                              {ev.notes}
+                              {translateKnownText(ev.notes, lang)}
                             </p>
                           </li>
                         ))}
@@ -717,8 +724,8 @@ export function PublicTracePage() {
                   <aside className="rounded-2xl border border-[#E2E8E2] bg-white p-5 shadow-sm self-start space-y-4">
                     {batch && (
                       <div>
-                        <p className="text-xs font-semibold uppercase text-[#4B5563]">Lot Inspection Notes</p>
-                        <p className="mt-1 text-sm text-[#111827]">{batch.notes}</p>
+                        <p className="text-xs font-semibold uppercase text-[#4B5563]">{t.pages.buyerVerification.lotInspectionNotes}</p>
+                        <p className="mt-1 text-sm text-[#111827]">{translateKnownText(batch.notes, lang)}</p>
                       </div>
                     )}
 

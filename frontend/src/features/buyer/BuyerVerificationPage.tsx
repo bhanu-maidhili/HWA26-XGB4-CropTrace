@@ -45,14 +45,12 @@ import {
 import { formatDateShort, formatINR, formatNumberIN, kgToQuintals } from '../../utils/format';
 import { BatchHandover, HashChainVerification, verifyHashChain } from '../../utils/hashChain';
 import { onPhotoError, resolvePhotoSrc } from '../../utils/imageFallback';
-import { computeQualityFairPrice } from '../../utils/qualityPricing';
-
-const STAGE_TITLES: Record<string, string> = {
-  harvest: 'Farm Harvest',
-  aggregator: 'Aggregator',
-  transporter: 'Transporter',
-  retailer: 'Retailer',
-};
+import {
+  translateDistrictText,
+  translateIrrigation,
+  translateKnownText,
+  translateRoleOrStage,
+} from '../../utils/translateData';
 
 const ISSUE_TYPES: BuyerIssueType[] = [
   'Quality Mismatch',
@@ -88,7 +86,7 @@ export function extractBatchCode(rawInput: string): string {
 export function BuyerVerificationPage() {
   const { data } = useAppData();
   const { user } = useAuth();
-  const { lang, t, tCrop, tVariety, tPlot } = useLanguage();
+  const { lang, t, tCrop, tVariety, tPlot, tStatus } = useLanguage();
   const [searchParams] = useSearchParams();
 
   const [manualInput, setManualInput] = useState('');
@@ -341,7 +339,9 @@ export function BuyerVerificationPage() {
     remoteTrace?.farmerName || data.farmerProfile.name || INITIAL_APP_DATA.farmerProfile.name;
   const farmerDisplayPhone =
     remoteTrace ? 'Verified CropTrace Producer' : data.farmerProfile.phone || INITIAL_APP_DATA.farmerProfile.phone;
-  const farmerAskPrice = remoteTrace?.listingPricePerKg ?? listing?.pricePerKg;
+  const farmerAskPrice = verifying
+    ? undefined
+    : remoteTrace?.listingPricePerKg ?? handovers[0]?.price_per_kg ?? listing?.pricePerKg;
 
   const verifySpeech = (() => {
     if (!batch) return t.voiceScripts.buyerVerifyIntro;
@@ -507,7 +507,13 @@ export function BuyerVerificationPage() {
       )}
 
       {/* Result: Cohesive Single-Card Produce Verification */}
-      {batch && (
+      {scannedCode && verifying && (
+        <section className="rounded-2xl border border-[#E2E8E2] bg-white p-8 text-center shadow-sm flex flex-col items-center gap-3">
+          <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#166534] border-t-transparent" />
+          <p className="text-xs font-semibold text-[#4B5563]">{t.pages.buyerOrders.syncingHandovers}</p>
+        </section>
+      )}
+      {batch && !verifying && (
         <section className="rounded-2xl border border-[#E2E8E2] bg-white p-5 sm:p-6 shadow-sm space-y-6">
           {/* 1. Top Integrity Banner + Collapsible Security Proof */}
           {verification && verification.checkedCount > 0 && (
@@ -523,7 +529,7 @@ export function BuyerVerificationPage() {
                         {t.extra.genuineRecord} ({verification.checkedCount})
                       </p>
                       <p className="text-xs text-[#14532D]">
-                        Every farm-to-retail step is locked so old records cannot be edited silently.
+                        {t.pages.buyerVerification.chainLockedNote}
                       </p>
                     </div>
                   </div>
@@ -546,13 +552,15 @@ export function BuyerVerificationPage() {
                 </div>
                 <details className="group text-xs text-[#14532D]">
                   <summary className="cursor-pointer select-none inline-flex items-center gap-1 font-bold hover:underline">
-                    <span>Security Proof (Technical Details)</span>
+                    <span>{t.pages.buyerVerification.securityProof}</span>
                     <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
                   </summary>
                   <div className="mt-2 space-y-1.5 rounded-xl border border-[#166534]/20 bg-white p-3 font-mono text-[10px] text-[#111827] break-all">
                     {handovers.map((ho) => (
                       <p key={ho.id || ho.sequence_no}>
-                        <strong className="text-[#166534]">Step {ho.sequence_no} ({ho.stage}):</strong>{' '}
+                        <strong className="text-[#166534]">
+                          {t.transporter.stepLabel} {ho.sequence_no} ({translateRoleOrStage(ho.stage, lang)}):
+                        </strong>{' '}
                         prev={ho.prev_hash.slice(0, 14)}… → hash={ho.event_hash}
                       </p>
                     ))}
@@ -568,12 +576,12 @@ export function BuyerVerificationPage() {
                     </span>
                     <div>
                       <p className="text-sm font-extrabold text-[#991B1B]">
-                        {t.extra.tamperWarning} (Step {(verification.brokenIndex ?? 0) + 1}:{' '}
-                        {handovers[verification.brokenIndex ?? 0]?.stage || 'unknown'})
+                        {t.extra.tamperWarning} ({t.transporter.stepLabel} {(verification.brokenIndex ?? 0) + 1}:{' '}
+                        {translateRoleOrStage(handovers[verification.brokenIndex ?? 0]?.stage || '', lang) || '—'})
                       </p>
                       <p className="mt-0.5 font-mono text-[11px] text-[#7F1D1D]">
-                        Expected: {verification.expectedHash?.slice(0, 18) || '—'}... | Stored:{' '}
-                        {verification.actualHash?.slice(0, 18) || '—'}...
+                        {t.pages.buyerVerification.expectedLabel}: {verification.expectedHash?.slice(0, 18) || '—'}... |{' '}
+                        {t.pages.buyerVerification.storedLabel}: {verification.actualHash?.slice(0, 18) || '—'}...
                       </p>
                     </div>
                   </div>
@@ -661,29 +669,7 @@ export function BuyerVerificationPage() {
               </div>
 
               {mandiRefPrice && (
-                <div className="space-y-2">
-                  <QualityFairPriceBadge mandiRefPerKg={mandiRefPrice} grade={batch.grade} />
-                  {(() => {
-                    const fairInfo = computeQualityFairPrice(mandiRefPrice, batch.grade);
-                    const batchDisplayPrice = farmerAskPrice ?? handovers[0]?.price_per_kg ?? fairInfo.recommendedFairPerKg;
-                    return (
-                      <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-2.5 text-xs tabular-nums">
-                        <div>
-                          <span className="text-[11px] text-[#4B5563] block">Mandi Base</span>
-                          <strong className="text-[#1D4ED8]">{formatINR(fairInfo.baseRate)}/kg</strong>
-                        </div>
-                        <div className="border-x border-[#E2E8E2] px-2">
-                          <span className="text-[11px] text-[#4B5563] block">Grade Adjustment</span>
-                          <strong className="text-[#166534]">{fairInfo.adjustmentLabel}</strong>
-                        </div>
-                        <div className="pl-1">
-                          <span className="text-[11px] text-[#4B5563] block">Batch Price</span>
-                          <strong className="text-[#111827]">{formatINR(batchDisplayPrice)}/kg</strong>
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
+                <QualityFairPriceBadge mandiRefPerKg={mandiRefPrice} grade={batch.grade} />
               )}
 
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[#4B5563] pt-1">
@@ -698,7 +684,7 @@ export function BuyerVerificationPage() {
                 {land && (
                   <span className="inline-flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5 text-[#166534]" aria-hidden="true" />
-                    {tPlot(land.name)} ({t.pages.lands.surveyNo} {land.surveyNo}) • {land.village}, {land.district}
+                    {tPlot(land.name)} ({t.pages.lands.surveyNo} {land.surveyNo}) • {translateDistrictText(land.village, lang)}, {translateDistrictText(land.district, lang)} • {translateIrrigation(land.irrigationType, lang)}
                   </span>
                 )}
                 <span className="inline-flex items-center gap-1.5">
@@ -718,7 +704,7 @@ export function BuyerVerificationPage() {
           {/* 3. Full Supply Chain Journey Timeline */}
           <div>
             <h3 className="font-heading text-base font-bold text-[#111827] mb-3">
-              Supply Chain Journey ({handovers.length > 0 ? handovers.length : batch.timeline.length} Steps)
+              {t.pages.buyerVerification.supplyChainJourney} ({handovers.length > 0 ? handovers.length : batch.timeline.length} {t.pages.buyerVerification.stepsLabel})
             </h3>
             <ol className="space-y-4 border-l-2 border-[#DCFCE7] pl-5 ml-1.5">
               {handovers.length > 0
@@ -753,10 +739,10 @@ export function BuyerVerificationPage() {
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
                                 <strong className="text-sm text-[#111827]">
-                                  {ho.sequence_no}. {STAGE_TITLES[ho.stage] || ho.stage}
+                                  {ho.sequence_no}. {translateRoleOrStage(ho.stage, lang)}
                                 </strong>
                                 <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-bold text-[#166534] tabular-nums">
-                                  {formatINR(ho.price_per_kg)}/kg
+                                  {formatINR(ho.price_per_kg)}/{t.units.kg}
                                 </span>
                               </div>
                               <span className="text-[#4B5563] tabular-nums">
@@ -770,9 +756,9 @@ export function BuyerVerificationPage() {
                               </span>
                             </div>
                             <p className="font-semibold text-[#166534]">
-                              {ho.handler_name} ({ho.handler_role}) • {ho.location}
+                              {ho.handler_name} ({translateRoleOrStage(ho.handler_role, lang)}) • {translateDistrictText(ho.location, lang)}
                             </p>
-                            {ho.notes && <p className="text-[#4B5563]">{ho.notes}</p>}
+                            {ho.notes && <p className="text-[#4B5563]">{translateKnownText(ho.notes, lang)}</p>}
                           </div>
                         </div>
                       </li>
@@ -785,13 +771,13 @@ export function BuyerVerificationPage() {
                       </span>
                       <div className="rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-3 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <strong className="text-sm text-[#111827]">{ev.stage}</strong>
+                          <strong className="text-sm text-[#111827]">{translateKnownText(ev.stage, lang)}</strong>
                           <span className="text-[#4B5563] tabular-nums">{formatDateShort(ev.date, lang)}</span>
                         </div>
                         <p className="mt-0.5 font-medium text-[#166534]">
-                          {ev.actor} • {ev.location}
+                          {ev.actor} • {translateDistrictText(ev.location, lang)}
                         </p>
-                        <p className="mt-1 text-[#4B5563]">{ev.notes}</p>
+                        <p className="mt-1 text-[#4B5563]">{translateKnownText(ev.notes, lang)}</p>
                       </div>
                     </li>
                   ))}
@@ -804,29 +790,32 @@ export function BuyerVerificationPage() {
             const tracedCount = data.batches.length;
             const daysSinceHarvest = computeDaysSinceHarvest(batch.harvestDate);
             const chainLocked = Boolean(verification && verification.isValid && verification.checkedCount > 0);
-            const avgText = ratingSummary.count > 0 ? `${ratingSummary.avg}★ avg` : 'First scan rating';
+            const avgText =
+              ratingSummary.count > 0
+                ? `${ratingSummary.avg}★ ${t.pages.buyerVerification.trustAvgSuffix}`
+                : t.pages.buyerVerification.trustFirstScan;
             return (
               <div className="rounded-2xl border border-[#166534]/20 bg-[#F8FAF8] p-4 space-y-3">
                 <p className="text-xs font-extrabold uppercase tracking-wider text-[#166534]">
-                  Why You Can Trust This Batch
+                  {t.pages.buyerVerification.whyTrustTitle}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
                   <div className="rounded-xl border border-[#E2E8E2] bg-white p-3 flex items-start gap-2">
                     <Award className="h-4 w-4 text-[#166534] shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
-                      <p className="font-bold text-[#111827]">Verified Grower Track Record</p>
+                      <p className="font-bold text-[#111827]">{t.pages.buyerVerification.trustTrackRecord}</p>
                       <p className="text-[#4B5563] mt-0.5">
-                        Verified Farmer · {tracedCount} batches traced · {avgText}
+                        {t.pages.buyerVerification.trustVerifiedFarmer} · {tracedCount} {t.pages.buyerVerification.trustBatchesTraced} · {avgText}
                       </p>
                     </div>
                   </div>
                   <div className="rounded-xl border border-[#E2E8E2] bg-white p-3 flex items-start gap-2">
                     <Clock className="h-4 w-4 text-[#D97706] shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
-                      <p className="font-bold text-[#111827]">Freshness &amp; Harvest Age</p>
+                      <p className="font-bold text-[#111827]">{t.pages.buyerVerification.trustFreshness}</p>
                       <p className="text-[#4B5563] mt-0.5 tabular-nums">
                         {daysSinceHarvest !== null
-                          ? `${daysSinceHarvest} ${daysSinceHarvest === 1 ? 'day' : 'days'} since harvest`
+                          ? `${daysSinceHarvest} ${daysSinceHarvest === 1 ? t.pages.buyerVerification.trustDaySingular : t.pages.buyerVerification.trustDayPlural} ${t.pages.buyerVerification.trustDaysSinceHarvest}`
                           : `${t.pages.harvests.harvestedOn}: ${formatDateShort(batch.harvestDate, lang)}`}
                       </p>
                     </div>
@@ -834,9 +823,9 @@ export function BuyerVerificationPage() {
                   <div className="rounded-xl border border-[#E2E8E2] bg-white p-3 flex items-start gap-2">
                     <Droplets className="h-4 w-4 text-[#166534] shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
-                      <p className="font-bold text-[#111827]">Moisture &amp; Grade Verified</p>
+                      <p className="font-bold text-[#111827]">{t.pages.buyerVerification.trustMoistureGrade}</p>
                       <p className="text-[#4B5563] mt-0.5 tabular-nums">
-                        {batch.grade} · {batch.moisturePercent ? `${batch.moisturePercent}% moisture` : 'Moisture clean'}
+                        {tStatus(batch.grade)} · {batch.moisturePercent ? `${batch.moisturePercent}% ${t.pages.buyerVerification.trustMoistureSuffix}` : t.pages.buyerVerification.trustMoistureClean}
                       </p>
                     </div>
                   </div>
@@ -848,13 +837,13 @@ export function BuyerVerificationPage() {
                       aria-hidden="true"
                     />
                     <div>
-                      <p className="font-bold text-[#111827]">Chain Integrity Locked</p>
+                      <p className="font-bold text-[#111827]">{t.pages.buyerVerification.trustChainLocked}</p>
                       <p className="text-[#4B5563] mt-0.5">
                         {verification && !verification.isValid
-                          ? `Tamper alert at step ${(verification.brokenIndex ?? 0) + 1}`
+                          ? `${t.pages.buyerVerification.trustTamperAtStep} ${(verification.brokenIndex ?? 0) + 1}`
                           : chainLocked
-                          ? `SHA-256 verified (${verification?.checkedCount} steps)`
-                          : 'Origin QR passport verified'}
+                          ? `${t.pages.buyerVerification.trustShaVerified} (${verification?.checkedCount} ${t.pages.buyerVerification.trustStepsSuffix})`
+                          : t.pages.buyerVerification.trustOriginQrVerified}
                       </p>
                     </div>
                   </div>
@@ -869,19 +858,19 @@ export function BuyerVerificationPage() {
             const handleRateSubmit = (e: React.FormEvent) => {
               e.preventDefault();
               if (!Number.isInteger(rateStars) || rateStars < 1 || rateStars > 5) {
-                setRatingErr('Please pick between 1 and 5 stars.');
+                setRatingErr(t.pages.buyerVerification.ratingErr);
                 return;
               }
               setRatingErr('');
               const next = saveBatchRating({
                 batchId: batch.id,
-                buyerName: user?.name || 'Verified Buyer',
+                buyerName: user?.name || t.auth.buyer,
                 stars: rateStars,
-                comment: rateNote.trim() || `Verified scan rating: ${rateStars}/5 for ${batch.cropName}.`,
+                comment: rateNote.trim() || `${rateStars}/5 — ${tCrop(batch.cropName)}.`,
               });
               setRatings(next);
               setRateNote('');
-              setRatingSavedMsg(`Saved ${rateStars}/5 rating for batch ${batch.id}.`);
+              setRatingSavedMsg(`${t.pages.buyerVerification.ratingSavedPrefix} ${batch.id} (${rateStars}/5).`);
             };
 
             return (
@@ -892,7 +881,7 @@ export function BuyerVerificationPage() {
                     className="flex items-center justify-between gap-2 rounded-xl border border-[#D97706]/30 bg-[#FEF3C7] px-4 py-2.5 text-xs font-semibold text-[#92400E]"
                   >
                     <span>{issueToast}</span>
-                    <button type="button" aria-label="Dismiss" onClick={() => setIssueToast('')}>
+                    <button type="button" aria-label={t.extra.dismiss} onClick={() => setIssueToast('')}>
                       <X className="h-4 w-4" />
                     </button>
                   </div>
@@ -906,17 +895,17 @@ export function BuyerVerificationPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="font-heading text-sm font-extrabold text-[#111827]">
-                          Rate This Batch (Verified Scan)
+                          {t.pages.buyerVerification.rateBatchTitle}
                         </h3>
                         <p className="text-[11px] text-[#4B5563]">
-                          Share verified quality feedback after inspecting {batch.id}
+                          {t.pages.buyerVerification.rateBatchSub} {batch.id}
                         </p>
                       </div>
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-1 text-xs font-bold text-[#92400E] tabular-nums">
                         <Star className="h-3.5 w-3.5 fill-[#D97706] text-[#D97706]" aria-hidden="true" />
                         {ratingSummary.count > 0
                           ? `${ratingSummary.avg} / 5 (${ratingSummary.count})`
-                          : 'No ratings yet'}
+                          : t.pages.buyerVerification.rateNoRatings}
                       </span>
                     </div>
 
@@ -925,7 +914,7 @@ export function BuyerVerificationPage() {
                         <button
                           key={star}
                           type="button"
-                          aria-label={`Rate ${star} stars`}
+                          aria-label={`${star} / 5`}
                           onClick={() => setRateStars(star)}
                           className="p-1 rounded-lg hover:bg-white transition"
                         >
@@ -944,14 +933,14 @@ export function BuyerVerificationPage() {
                         type="text"
                         value={rateNote}
                         onChange={(e) => setRateNote(e.target.value)}
-                        placeholder="Optional short feedback note (moisture, aroma, packaging)..."
+                        placeholder={t.pages.buyerVerification.rateNotePlaceholder}
                         className="flex-1 min-h-[40px] rounded-xl border border-[#E2E8E2] bg-white px-3 py-2 text-xs text-[#111827] focus:border-[#166534] focus:outline-none"
                       />
                       <button
                         type="submit"
                         className="min-h-[40px] rounded-xl bg-[#166534] hover:bg-[#14532D] px-4 py-2 text-xs font-bold text-white transition shrink-0"
                       >
-                        Submit Rating
+                        {t.pages.buyerVerification.submitRating}
                       </button>
                     </div>
 
@@ -966,10 +955,10 @@ export function BuyerVerificationPage() {
                   <div className="rounded-2xl border border-[#FDE68A] bg-[#FEF3C7]/40 p-4 flex flex-col justify-between gap-3 lg:w-64 shrink-0">
                     <div>
                       <p className="font-heading text-sm font-extrabold text-[#111827]">
-                        Spot a Discrepancy?
+                        {t.pages.buyerVerification.spotDiscrepancy}
                       </p>
                       <p className="mt-1 text-xs text-[#4B5563]">
-                        Flag spoiled produce, wrong weight, quality mismatch, or suspected tampering to Admin Audit Logs.
+                        {t.pages.buyerVerification.spotDiscrepancyDesc}
                       </p>
                     </div>
                     <button
@@ -983,7 +972,7 @@ export function BuyerVerificationPage() {
                       className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border-2 border-[#D97706] bg-white hover:bg-[#FEF3C7] px-4 py-2 text-xs font-bold text-[#B45309] transition"
                     >
                       <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                      Report an Issue
+                      {t.pages.buyerVerification.reportIssueBtn}
                     </button>
                   </div>
                 </div>
@@ -997,21 +986,21 @@ export function BuyerVerificationPage() {
       <Modal
         open={issueModalOpen}
         onClose={() => setIssueModalOpen(false)}
-        title={batch ? `Report an Issue — ${batch.id}` : 'Report an Issue'}
-        subtitle="Logs a verified BUYER_QUALITY_REPORT entry to Admin Audit Logs"
+        title={batch ? `${t.pages.buyerVerification.reportModalTitle} — ${batch.id}` : t.pages.buyerVerification.reportModalTitle}
+        subtitle={t.pages.buyerVerification.reportModalSub}
       >
         {batch && (
           <form
             onSubmit={(e) => {
               e.preventDefault();
               if (!issueDesc.trim()) {
-                setIssueError('Please describe the issue before submitting.');
+                setIssueError(t.pages.buyerVerification.issueDescErr);
                 return;
               }
               setIssueError('');
               const { report } = saveBuyerIssueReport({
                 batchId: batch.id,
-                buyerName: user?.name || 'Verified Buyer',
+                buyerName: user?.name || t.auth.buyer,
                 issueType,
                 description: issueDesc.trim(),
               });
@@ -1027,14 +1016,14 @@ export function BuyerVerificationPage() {
               });
               setIssueModalOpen(false);
               setIssueToast(
-                `Issue logged under ${report.id} (${report.issueType}). Admin can review it in Audit Logs.`
+                `${t.pages.buyerVerification.issueToastPrefix} ${report.id} (${translateKnownText(report.issueType, lang)}).`
               );
             }}
             className="space-y-4"
           >
             <div>
               <label htmlFor="issue-type-select" className="block text-xs font-semibold text-[#111827] mb-1">
-                Issue Type
+                {t.pages.buyerVerification.issueTypeLabel}
               </label>
               <select
                 id="issue-type-select"
@@ -1044,7 +1033,7 @@ export function BuyerVerificationPage() {
               >
                 {ISSUE_TYPES.map((type) => (
                   <option key={type} value={type}>
-                    {type}
+                    {translateKnownText(type, lang)}
                   </option>
                 ))}
               </select>
@@ -1052,7 +1041,7 @@ export function BuyerVerificationPage() {
 
             <div>
               <label htmlFor="issue-desc-input" className="block text-xs font-semibold text-[#111827] mb-1">
-                Description *
+                {t.pages.buyerVerification.issueDescLabel}
               </label>
               <textarea
                 id="issue-desc-input"
@@ -1063,7 +1052,7 @@ export function BuyerVerificationPage() {
                   setIssueDesc(e.target.value);
                   setIssueError('');
                 }}
-                placeholder="Describe weight difference, moisture/damage findings, or seal mismatch..."
+                placeholder={t.pages.buyerVerification.issueDescPlaceholder}
                 className="w-full rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3 py-2 text-sm text-[#111827] focus:border-[#166534] focus:bg-white focus:outline-none"
               />
             </div>
@@ -1080,14 +1069,14 @@ export function BuyerVerificationPage() {
                 onClick={() => setIssueModalOpen(false)}
                 className="min-h-[40px] rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-4 py-2 text-xs font-semibold text-[#111827]"
               >
-                Cancel
+                {t.pages.buyerVerification.cancelBtn}
               </button>
               <button
                 type="submit"
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] px-4 py-2 text-xs font-bold text-white transition"
               >
                 <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                Submit Report
+                {t.pages.buyerVerification.submitReportBtn}
               </button>
             </div>
           </form>
