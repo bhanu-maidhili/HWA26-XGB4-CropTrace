@@ -26,6 +26,12 @@ import { handoverService } from '../../services/handoverService';
 import { formatDateShort, formatINR, formatNumberIN } from '../../utils/format';
 import { BatchHandover } from '../../utils/hashChain';
 import { onPhotoError, resolvePhotoSrc } from '../../utils/imageFallback';
+import {
+  formatCropWithVariety,
+  translateDistrictText,
+  translateKnownText,
+  translatePaymentMethod,
+} from '../../utils/translateData';
 
 export function BuyerOrders() {
   const { data, payForOrder } = useAppData();
@@ -260,7 +266,7 @@ export function BuyerOrders() {
                       </div>
 
                       <h3 className="mt-2 font-heading text-lg font-bold text-[#111827]">
-                        {tCrop(order.cropName)} ({tVariety(order.variety)})
+                        {formatCropWithVariety(order.cropName, order.variety, tCrop, tVariety)}
                       </h3>
                       <p className="text-xs text-[#4B5563]">
                         {t.pages.buyerOrders.farmer}: <span className="font-semibold text-[#111827]">{order.farmerName}</span> •{' '}
@@ -279,13 +285,14 @@ export function BuyerOrders() {
                       {order.paymentTxnId && (
                         <p className="mt-2.5 text-[11px] font-semibold text-[#047857] bg-[#D1FAE5]/60 rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5">
                           <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          {t.pages.buyerOrders.txnIdLabel}: <span className="font-mono">{order.paymentTxnId}</span> ({order.paymentMethod})
+                          {t.pages.buyerOrders.txnIdLabel}: <span className="font-mono">{order.paymentTxnId}</span> (
+                          {order.paymentMethod ? translatePaymentMethod(order.paymentMethod, lang) : ''})
                         </p>
                       )}
 
                       <p className="mt-3 flex items-center gap-1.5 text-xs text-[#4B5563]">
                         <Truck className="h-3.5 w-3.5 text-[#166534]" />
-                        {order.deliveryAddress}
+                        {translateDistrictText(order.deliveryAddress, lang)}
                       </p>
                     </div>
 
@@ -395,7 +402,7 @@ export function BuyerOrders() {
         title={invoiceOrder ? `${t.pages.buyerOrders.billingSummary} — ${invoiceOrder.id}` : t.pages.buyerOrders.billingSummary}
         subtitle={
           invoiceOrder
-            ? `Farmer: ${invoiceOrder.farmerName} • Batch ${invoiceOrder.batchId}`
+            ? `${t.pages.buyerOrders.farmer}: ${invoiceOrder.farmerName} • ${t.pages.buyerOrders.batch} ${invoiceOrder.batchId}`
             : undefined
         }
       >
@@ -413,45 +420,45 @@ export function BuyerOrders() {
 
             <div className="rounded-xl bg-[#F8FAF8] border border-[#E2E8E2] p-4 space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-[#4B5563]">Produce</span>
+                <span className="text-[#4B5563]">{t.pages.buyerOrders.produceLabel}</span>
                 <strong className="text-[#111827]">
-                  {invoiceOrder.cropName} ({invoiceOrder.variety})
+                  {formatCropWithVariety(invoiceOrder.cropName, invoiceOrder.variety, tCrop, tVariety)}
                 </strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#4B5563]">Quantity</span>
-                <strong className="tabular-nums">{formatNumberIN(invoiceOrder.quantityKg)} kg</strong>
+                <span className="text-[#4B5563]">{t.pages.buyerOrders.qtyLabel}</span>
+                <strong className="tabular-nums">{formatNumberIN(invoiceOrder.quantityKg)} {t.units.kg}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#4B5563]">Agreed Rate</span>
-                <strong className="tabular-nums">{formatINR(invoiceOrder.pricePerKg)}/kg</strong>
+                <span className="text-[#4B5563]">{t.pages.buyerOrders.agreedRateLabel}</span>
+                <strong className="tabular-nums">{formatINR(invoiceOrder.pricePerKg)}/{t.units.kg}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#4B5563]">Mandi Benchmark</span>
+                <span className="text-[#4B5563]">{t.pages.buyerOrders.mandiBenchmarkLabel}</span>
                 <strong className="text-[#1D4ED8] tabular-nums">
-                  {formatINR(invoiceOrder.mandiRefPerKg)}/kg
+                  {formatINR(invoiceOrder.mandiRefPerKg)}/{t.units.kg}
                 </strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#4B5563]">Delivery Destination</span>
+                <span className="text-[#4B5563]">{t.pages.buyerOrders.deliveryDestLabel}</span>
                 <strong className="text-right text-[#111827] max-w-[200px]">
-                  {invoiceOrder.deliveryAddress}
+                  {translateDistrictText(invoiceOrder.deliveryAddress, lang)}
                 </strong>
               </div>
               {invoiceOrder.paymentMethod && (
                 <div className="flex justify-between">
-                  <span className="text-[#4B5563]">Payment Method</span>
-                  <strong className="text-[#111827]">{invoiceOrder.paymentMethod}</strong>
+                  <span className="text-[#4B5563]">{t.pages.buyerOrders.paymentMethodLabel}</span>
+                  <strong className="text-[#111827]">{translatePaymentMethod(invoiceOrder.paymentMethod, lang)}</strong>
                 </div>
               )}
               {invoiceOrder.paymentTxnId && (
                 <div className="flex justify-between">
-                  <span className="text-[#4B5563]">Transaction ID</span>
+                  <span className="text-[#4B5563]">{t.pages.buyerOrders.txnIdLabel}</span>
                   <strong className="font-mono text-[#047857]">{invoiceOrder.paymentTxnId}</strong>
                 </div>
               )}
               <div className="border-t border-[#E2E8E2] pt-2.5 flex justify-between text-sm">
-                <span className="font-bold text-[#111827]">Total Payable</span>
+                <span className="font-bold text-[#111827]">{t.pages.buyerOrders.totalPayableLabel}</span>
                 <strong className="font-heading text-base font-extrabold text-[#166534] tabular-nums">
                   {formatINR(invoiceOrder.totalAmount)}
                 </strong>
@@ -479,7 +486,7 @@ export function BuyerOrders() {
                 }`}
               >
                 <QrCode className="h-4 w-4" aria-hidden="true" />
-                Inspect Origin QR ({invoiceOrder.batchId})
+                {t.pages.buyerOrders.inspectOriginQr} ({invoiceOrder.batchId})
               </Link>
             </div>
           </div>
@@ -490,22 +497,22 @@ export function BuyerOrders() {
       <Modal
         open={Boolean(payOrder)}
         onClose={() => setPayOrderId(null)}
-        title={payOrder ? `Test Payment — ${payOrder.id}` : 'Test Payment'}
+        title={payOrder ? `${t.pages.buyerOrders.testPaymentTitle} — ${payOrder.id}` : t.pages.buyerOrders.testPaymentTitle}
         subtitle={
           payOrder
-            ? `${payOrder.cropName} • Farmer: ${payOrder.farmerName}`
+            ? `${tCrop(payOrder.cropName)} • ${t.pages.buyerOrders.farmer}: ${payOrder.farmerName}`
             : undefined
         }
       >
         {payOrder && (
           <div className="space-y-4">
             <div className="rounded-xl border border-[#FDE68A] bg-[#FEF3C7]/70 px-3.5 py-2 text-xs font-semibold text-[#92400E]">
-              Test Mode: No real money is charged — Hackathon sandbox payment simulation.
+              {t.pages.buyerOrders.testModeNotice}
             </div>
 
             <div className="rounded-xl bg-[#F8FAF8] border border-[#E2E8E2] p-3.5 flex items-center justify-between">
               <span className="text-xs font-semibold text-[#4B5563]">
-                Total Order Settlement
+                {t.pages.buyerOrders.totalSettlementLabel}
               </span>
               <strong className="font-heading text-xl font-extrabold text-[#166534] tabular-nums">
                 {formatINR(payOrder.totalAmount)}
@@ -513,7 +520,7 @@ export function BuyerOrders() {
             </div>
 
             <div className="space-y-2.5">
-              <p className="text-xs font-semibold text-[#111827]">Choose Payment Method</p>
+              <p className="text-xs font-semibold text-[#111827]">{t.pages.buyerOrders.choosePayMethod}</p>
 
               <button
                 type="button"
@@ -529,10 +536,10 @@ export function BuyerOrders() {
                 </span>
                 <div>
                   <p className="text-sm font-bold text-[#111827]">
-                    Pay Online (UPI / NetBanking)
+                    {t.pages.buyerOrders.payOnlineTitle}
                   </p>
                   <p className="text-xs text-[#4B5563] mt-0.5">
-                    Instant sandbox settlement generating a verified TXN-CT-2026 ID.
+                    {t.pages.buyerOrders.payOnlineDesc}
                   </p>
                 </div>
               </button>
@@ -551,10 +558,10 @@ export function BuyerOrders() {
                 </span>
                 <div>
                   <p className="text-sm font-bold text-[#111827]">
-                    Pay on Delivery (COD)
+                    {t.pages.buyerOrders.codTitle}
                   </p>
                   <p className="text-xs text-[#4B5563] mt-0.5">
-                    Schedule Cash or UPI settlement at the time of farm-gate/hub handover.
+                    {t.pages.buyerOrders.codDesc}
                   </p>
                 </div>
               </button>
@@ -566,8 +573,8 @@ export function BuyerOrders() {
               className="w-full min-h-[44px] rounded-xl bg-[#166534] hover:bg-[#14532D] py-2.5 text-sm font-bold text-white transition"
             >
               {selectedMethod === 'Online UPI / NetBanking'
-                ? `Simulate Pay ${formatINR(payOrder.totalAmount)} Online`
-                : 'Confirm COD Scheduled'}
+                ? `${t.pages.buyerOrders.simPayPrefix} ${formatINR(payOrder.totalAmount)} ${t.pages.buyerOrders.simPaySuffix}`.trim()
+                : t.pages.buyerOrders.confirmCodBtn}
             </button>
           </div>
         )}
@@ -577,10 +584,10 @@ export function BuyerOrders() {
       <Modal
         open={Boolean(trackOrder)}
         onClose={() => setTrackOrderId(null)}
-        title={trackOrder ? `Track Order — ${trackOrder.id}` : 'Track Order'}
+        title={trackOrder ? `${t.pages.buyerOrders.trackOrderTitle} — ${trackOrder.id}` : t.pages.buyerOrders.trackOrderTitle}
         subtitle={
           trackOrder
-            ? `${tCrop(trackOrder.cropName)} (${trackOrder.batchId}) • ${formatNumberIN(trackOrder.quantityKg)} kg`
+            ? `${tCrop(trackOrder.cropName)} (${trackOrder.batchId}) • ${formatNumberIN(trackOrder.quantityKg)} ${t.units.kg}`
             : undefined
         }
         maxWidthClass="max-w-lg"
@@ -589,10 +596,10 @@ export function BuyerOrders() {
           const payStatus = trackOrder.paymentStatus ?? 'Payment Pending';
           const payLabel =
             payStatus === 'Paid'
-              ? 'Paid'
+              ? t.pages.buyerOrders.paidLabel
               : payStatus === 'Pay on Delivery Scheduled'
-              ? 'COD Scheduled'
-              : 'Pending';
+              ? t.pages.buyerOrders.codScheduledLabel
+              : t.pages.buyerOrders.pendingLabel;
           const aggStep = trackHandovers.find((h) => h.stage === 'aggregator');
           const trnStep = trackHandovers.find((h) => h.stage === 'transporter');
           const retStep = trackHandovers.find((h) => h.stage === 'retailer');
@@ -604,47 +611,47 @@ export function BuyerOrders() {
             handover?: BatchHandover;
           }> = [
             {
-              title: '1. Order Placed',
+              title: t.pages.buyerOrders.step1Placed,
               done: true,
               subtitle: `${t.pages.buyerOrders.ordered} ${formatDateShort(trackOrder.orderedAt, lang)} (${formatINR(trackOrder.totalAmount)})`,
             },
             {
-              title: '2. Farmer Accepted',
+              title: t.pages.buyerOrders.step2Accepted,
               done: true,
-              subtitle: `Confirmed by ${trackOrder.farmerName} at ${formatINR(trackOrder.pricePerKg)}/kg`,
+              subtitle: `${t.pages.buyerOrders.confirmedByPrefix} ${trackOrder.farmerName} @ ${formatINR(trackOrder.pricePerKg)}/${t.units.kg}`,
             },
             {
-              title: `3. Payment Status: ${payLabel}`,
+              title: `${t.pages.buyerOrders.step3Payment}: ${payLabel}`,
               done: payStatus !== 'Payment Pending',
               subtitle:
                 payStatus === 'Paid'
-                  ? `Settled via ${trackOrder.paymentMethod || 'Online UPI'} (${trackOrder.paymentTxnId || 'Verified'})`
+                  ? `${t.pages.buyerOrders.settledViaPrefix} ${translatePaymentMethod(trackOrder.paymentMethod || 'Online UPI / NetBanking', lang)} (${trackOrder.paymentTxnId || t.statuses.Paid})`
                   : payStatus === 'Pay on Delivery Scheduled'
-                  ? `Pay on Delivery scheduled (${trackOrder.paymentTxnId || 'COD'})`
-                  : 'Awaiting buyer payment or COD scheduling',
+                  ? `${t.pages.buyerOrders.codScheduledDesc} (${trackOrder.paymentTxnId || 'COD'})`
+                  : t.pages.buyerOrders.awaitingPayment,
             },
             {
-              title: '4. Aggregator Pickup',
+              title: t.pages.buyerOrders.step4Aggregator,
               done: Boolean(aggStep) || trackOrder.status === 'Packed' || trackOrder.status === 'In Transit' || trackOrder.status === 'Delivered',
               subtitle: aggStep
-                ? `${aggStep.handler_name} • ${aggStep.location}`
-                : 'Awaiting aggregator pickup scan',
+                ? `${aggStep.handler_name} • ${translateDistrictText(aggStep.location, lang)}`
+                : t.pages.buyerOrders.awaitingAggregator,
               handover: aggStep,
             },
             {
-              title: '5. Transporter In Transit',
+              title: t.pages.buyerOrders.step5Transporter,
               done: Boolean(trnStep) || trackOrder.status === 'In Transit' || trackOrder.status === 'Delivered',
               subtitle: trnStep
-                ? `${trnStep.handler_name} • ${trnStep.location}`
-                : 'Awaiting transporter dispatch scan',
+                ? `${trnStep.handler_name} • ${translateDistrictText(trnStep.location, lang)}`
+                : t.pages.buyerOrders.awaitingTransporter,
               handover: trnStep,
             },
             {
-              title: '6. Retailer / Delivered',
+              title: t.pages.buyerOrders.step6Retailer,
               done: Boolean(retStep) || trackOrder.status === 'Delivered',
               subtitle: retStep
-                ? `${retStep.handler_name} • ${retStep.location}`
-                : `Destination: ${trackOrder.deliveryAddress}`,
+                ? `${retStep.handler_name} • ${translateDistrictText(retStep.location, lang)}`
+                : `${t.pages.buyerOrders.destinationPrefix}: ${translateDistrictText(trackOrder.deliveryAddress, lang)}`,
               handover: retStep,
             },
           ];
@@ -660,7 +667,7 @@ export function BuyerOrders() {
                   {trackLoading && (
                     <span className="inline-flex items-center gap-1 text-[#4B5563]">
                       <Loader2 className="h-3.5 w-3.5 animate-spin text-[#166534]" />
-                      Syncing handovers...
+                      {t.pages.buyerOrders.syncingHandovers}
                     </span>
                   )}
                   <PageVoiceButton
@@ -689,7 +696,7 @@ export function BuyerOrders() {
                             step.done ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-[#F1F5F1] text-[#6B7280]'
                           }`}
                         >
-                          {step.done ? 'Completed' : 'Pending'}
+                          {step.done ? t.pages.buyerOrders.completedBadge : t.pages.buyerOrders.pendingBadge}
                         </span>
                       </div>
                       <p className="text-[#4B5563]">{step.subtitle}</p>
@@ -698,14 +705,14 @@ export function BuyerOrders() {
                           <img
                             src={resolvePhotoSrc(step.handover.photo_url)}
                             onError={onPhotoError}
-                            alt={`${step.title} proof`}
+                            alt={`${step.title}`}
                             className="h-14 w-20 rounded-lg object-cover border border-[#E2E8E2] bg-[#EEF2EE] shrink-0"
                           />
                           <div className="text-[11px] text-[#4B5563] space-y-0.5">
                             <p className="font-semibold text-[#166534] tabular-nums">
-                              Step Rate: {formatINR(step.handover.price_per_kg)}/kg
+                              {t.pages.buyerOrders.stepRateLabel}: {formatINR(step.handover.price_per_kg)}/{t.units.kg}
                             </p>
-                            {step.handover.notes && <p className="line-clamp-2">{step.handover.notes}</p>}
+                            {step.handover.notes && <p className="line-clamp-2">{translateKnownText(step.handover.notes, lang)}</p>}
                           </div>
                         </div>
                       )}
@@ -721,7 +728,7 @@ export function BuyerOrders() {
                   className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#166534] hover:bg-[#14532D] px-4 py-2 text-xs font-bold text-white transition"
                 >
                   <ScanLine className="h-4 w-4" aria-hidden="true" />
-                  Full Verification ({trackOrder.batchId})
+                  {t.pages.buyerOrders.fullVerification} ({trackOrder.batchId})
                 </Link>
                 <Link
                   to={`/trace/${trackOrder.batchId}`}
@@ -729,7 +736,7 @@ export function BuyerOrders() {
                   className="flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] hover:bg-[#F1F5F1] px-4 py-2 text-xs font-bold text-[#111827] transition"
                 >
                   <QrCode className="h-4 w-4 text-[#166534]" aria-hidden="true" />
-                  Public Passport
+                  {t.pages.buyerOrders.publicPassport}
                 </Link>
               </div>
             </div>
@@ -741,8 +748,8 @@ export function BuyerOrders() {
       <Modal
         open={Boolean(receiptData)}
         onClose={() => setReceiptData(null)}
-        title="Payment Receipt Summary"
-        subtitle="Hackathon Sandbox Mode — Verified CropTrace Receipt"
+        title={t.pages.buyerOrders.receiptTitle}
+        subtitle={t.pages.buyerOrders.receiptSub}
       >
         {receiptData && (
           <div className="space-y-4">
@@ -750,29 +757,31 @@ export function BuyerOrders() {
               <CheckCircle2 className="h-5 w-5 text-[#166534] shrink-0" aria-hidden="true" />
               <div>
                 <p className="text-sm font-extrabold text-[#166534]">{receiptData.statusLabel}</p>
-                <p className="text-xs text-[#14532D]">Order {receiptData.orderId} • Batch {receiptData.batchId}</p>
+                <p className="text-xs text-[#14532D]">
+                  {t.pages.buyerOrders.orderPrefix} {receiptData.orderId} • {t.pages.buyerOrders.batch} {receiptData.batchId}
+                </p>
               </div>
             </div>
 
             <div className="rounded-xl bg-[#F8FAF8] border border-[#E2E8E2] p-4 space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-[#4B5563]">Transaction ID</span>
+                <span className="text-[#4B5563]">{t.pages.buyerOrders.txnIdLabel}</span>
                 <strong className="font-mono text-[#166534]">{receiptData.txnId}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#4B5563]">Produce &amp; Farmer</span>
-                <strong className="text-[#111827]">{receiptData.cropName} ({receiptData.farmerName})</strong>
+                <span className="text-[#4B5563]">{t.pages.buyerOrders.farmerCropCol}</span>
+                <strong className="text-[#111827]">{tCrop(receiptData.cropName)} ({receiptData.farmerName})</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#4B5563]">Payment Mode</span>
-                <strong className="text-[#111827]">{receiptData.method}</strong>
+                <span className="text-[#4B5563]">{t.pages.buyerOrders.paymentModeLabel}</span>
+                <strong className="text-[#111827]">{translatePaymentMethod(receiptData.method, lang)}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#4B5563]">Timestamp</span>
+                <span className="text-[#4B5563]">{t.pages.buyerOrders.timestampLabel}</span>
                 <strong className="text-[#111827]">{receiptData.timestamp}</strong>
               </div>
               <div className="border-t border-[#E2E8E2] pt-2 flex justify-between text-sm">
-                <span className="font-bold text-[#111827]">Amount</span>
+                <span className="font-bold text-[#111827]">{t.pages.buyerOrders.amountLabel}</span>
                 <strong className="font-heading text-base font-extrabold text-[#166534] tabular-nums">
                   {formatINR(receiptData.amount)}
                 </strong>
@@ -784,7 +793,7 @@ export function BuyerOrders() {
               onClick={() => setReceiptData(null)}
               className="w-full min-h-[42px] rounded-xl bg-[#166534] hover:bg-[#14532D] py-2.5 text-xs font-bold text-white transition"
             >
-              Done
+              {t.pages.buyerOrders.doneBtn}
             </button>
           </div>
         )}

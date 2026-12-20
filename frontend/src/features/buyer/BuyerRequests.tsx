@@ -3,6 +3,7 @@ import { Check, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BackToDashboard } from '../../components/BackToDashboard';
 import { Modal } from '../../components/Modal';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppData } from '../../context/AppDataContext';
 import { useAuth } from '../../context/AuthContext';
@@ -10,11 +11,17 @@ import { useLanguage } from '../../context/LanguageContext';
 import { PurchaseRequest } from '../../data/types';
 import { computeLineTotal, formatINR, formatNumberIN } from '../../utils/format';
 import { guardRateLimit } from '../../utils/rateLimiter';
+import {
+  formatCropWithVariety,
+  translateKnownText,
+  translateRelativeTimestamp,
+  translateRoleOrStage,
+} from '../../utils/translateData';
 
 export function BuyerRequests() {
   const { data, buyerAcceptCounterOffer, buyerReviseRequest } = useAppData();
   const { user } = useAuth();
-  const { t, tCrop } = useLanguage();
+  const { lang, t, tCrop, tVariety, tBuyer } = useLanguage();
   const [reviseTarget, setReviseTarget] = useState<PurchaseRequest | null>(null);
   const [revisePrice, setRevisePrice] = useState('');
   const [reviseQty, setReviseQty] = useState('');
@@ -70,12 +77,15 @@ export function BuyerRequests() {
             </p>
           </div>
         </div>
-        <Link
-          to="/buyer/marketplace"
-          className="inline-flex items-center rounded-xl bg-[#166534] hover:bg-[#14532D] px-4 py-2 text-xs font-bold text-white transition self-start"
-        >
-          {t.pages.buyerRequests.browseMore}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <PageVoiceButton text={t.voiceScripts.buyerRequests} />
+          <Link
+            to="/buyer/marketplace"
+            className="inline-flex min-h-[42px] items-center rounded-xl bg-[#166534] hover:bg-[#14532D] px-4 py-2 text-xs font-bold text-white transition"
+          >
+            {t.pages.buyerRequests.browseMore}
+          </Link>
+        </div>
       </div>
 
       {myRequests.length === 0 ? (
@@ -108,19 +118,19 @@ export function BuyerRequests() {
                         to={`/trace/${req.batchId}`}
                         className="font-mono text-xs font-semibold text-[#166534] hover:underline"
                       >
-                        Lot {req.batchId}
+                        {t.pages.buyerRequests.lot} {req.batchId}
                       </Link>
                     </div>
                     <h2 className="mt-1.5 font-heading text-lg font-bold text-[#111827]">
-                      {tCrop(req.cropName)} ({req.variety})
+                      {formatCropWithVariety(req.cropName, req.variety, tCrop, tVariety)}
                     </h2>
                     <p className="text-xs text-[#4B5563]">
-                      Farmer: <span className="font-semibold text-[#111827]">{req.farmerName}</span> • Mandi Ref:{' '}
-                      <span className="font-semibold text-[#2563EB]">{formatINR(req.mandiRefPerKg)}/kg</span>
+                      {t.pages.buyerRequests.farmerLabel}: <span className="font-semibold text-[#111827]">{req.farmerName}</span> • {t.pages.buyerRequests.mandiRefLabel}:{' '}
+                      <span className="font-semibold text-[#2563EB]">{formatINR(req.mandiRefPerKg)}/{t.units.kg}</span>
                     </p>
                     <p className="mt-2 text-sm font-semibold text-[#111827] tabular-nums">
-                      {formatNumberIN(req.quantityKg)} kg × {formatINR(req.offerPricePerKg)}/kg •{' '}
-                      <span className="text-[#166534]">Total: {formatINR(total)}</span>
+                      {formatNumberIN(req.quantityKg)} {t.units.kg} × {formatINR(req.offerPricePerKg)}/{t.units.kg} •{' '}
+                      <span className="text-[#166534]">{t.pages.buyerRequests.totalLabel}: {formatINR(total)}</span>
                     </p>
                   </div>
 
@@ -132,7 +142,7 @@ export function BuyerRequests() {
                         className="inline-flex items-center gap-1.5 rounded-xl bg-[#166534] hover:bg-[#14532D] px-4 py-2 text-xs font-bold text-white transition"
                       >
                         <Check className="h-3.5 w-3.5" />
-                        Accept Counter ({formatINR(req.offerPricePerKg)}/kg)
+                        {t.pages.buyerRequests.acceptCounterPrefix} ({formatINR(req.offerPricePerKg)}/{t.units.kg})
                       </button>
                       <button
                         type="button"
@@ -140,7 +150,7 @@ export function BuyerRequests() {
                         className="inline-flex items-center gap-1.5 rounded-xl border border-[#D97706] text-[#D97706] hover:bg-[#FEF3C7] px-4 py-2 text-xs font-bold transition"
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
-                        Revise Offer
+                        {t.pages.buyerRequests.reviseOfferBtn}
                       </button>
                     </div>
                   )}
@@ -149,7 +159,7 @@ export function BuyerRequests() {
                 {/* Negotiation timeline */}
                 <div className="mt-4 border-t border-[#E2E8E2] pt-3 space-y-2">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#4B5563]">
-                    Negotiation Timeline
+                    {t.pages.buyerRequests.negotiationTimeline}
                   </p>
                   {req.history.map((h) => (
                     <div
@@ -162,12 +172,12 @@ export function BuyerRequests() {
                             h.actor === 'Farmer' ? 'text-[#166534]' : 'text-[#D97706]'
                           }`}
                         >
-                          {h.actor} ({h.actorName}):
+                          {translateRoleOrStage(h.actor, lang)} ({tBuyer(h.actorName)}):
                         </span>{' '}
-                        <span className="text-[#111827]">{h.note}</span>
+                        <span className="text-[#111827]">{translateKnownText(h.note, lang)}</span>
                       </div>
                       <span className="text-[#4B5563] shrink-0 tabular-nums">
-                        {formatINR(h.pricePerKg)}/kg • {h.timestamp}
+                        {formatINR(h.pricePerKg)}/{t.units.kg} • {translateRelativeTimestamp(h.timestamp, lang)}
                       </span>
                     </div>
                   ))}
@@ -181,13 +191,13 @@ export function BuyerRequests() {
       <Modal
         open={Boolean(reviseTarget)}
         onClose={() => setReviseTarget(null)}
-        title="Revise Purchase Offer"
+        title={t.pages.buyerRequests.reviseModalTitle}
       >
         <form onSubmit={handleReviseSubmit} className="space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#111827] mb-1">
-                Quantity (kg)
+                {t.pages.buyerRequests.qtyLabel}
               </label>
               <input
                 type="number"
@@ -200,7 +210,7 @@ export function BuyerRequests() {
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#111827] mb-1">
-                Revised Rate (₹/kg)
+                {t.pages.buyerRequests.revisedRateLabel}
               </label>
               <input
                 type="number"
@@ -213,12 +223,12 @@ export function BuyerRequests() {
             </div>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#111827] mb-1">Note</label>
+            <label className="block text-xs font-semibold text-[#111827] mb-1">{t.pages.buyerRequests.noteLabel}</label>
             <textarea
               rows={2}
               value={reviseNote}
               onChange={(e) => setReviseNote(e.target.value)}
-              placeholder="Optional counter-terms..."
+              placeholder={t.pages.buyerRequests.notePlaceholder}
               className="w-full rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3 py-2 text-sm"
             />
           </div>
@@ -231,7 +241,7 @@ export function BuyerRequests() {
             type="submit"
             className="w-full rounded-xl bg-[#D97706] hover:bg-[#B45309] py-2.5 text-sm font-bold text-white transition"
           >
-            Send Revised Offer
+            {t.pages.buyerRequests.sendRevisedBtn}
           </button>
         </form>
       </Modal>

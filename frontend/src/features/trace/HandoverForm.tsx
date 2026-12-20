@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, Loader2, ShieldCheck, Upload, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { handoverService } from '../../services/handoverService';
 import { BatchHandover, HandoverStage } from '../../utils/hashChain';
 import { compressCanvasToMaxKB, compressImageToMaxKB } from '../../utils/imageCompress';
@@ -44,6 +45,7 @@ export function HandoverForm({
   className = '',
 }: HandoverFormProps) {
   const { user } = useAuth();
+  const { t } = useLanguage();
 
   const [photoCameraActive, setPhotoCameraActive] = useState(false);
   const photoVideoRef = useRef<HTMLVideoElement>(null);
@@ -196,7 +198,7 @@ export function HandoverForm({
       className={`rounded-2xl border border-[#E2E8E2] bg-white p-5 shadow-sm space-y-4 ${className}`}
     >
       <h2 className="font-heading text-lg font-extrabold text-[#111827]">
-        Record Next Handover
+        {t.transporter.recordNextHandover}
       </h2>
 
       {showSuccessBanner && toastSuccess && (
@@ -208,10 +210,10 @@ export function HandoverForm({
             <CheckCircle2 className="h-4 w-4 text-[#166534] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <p className="text-xs font-bold text-[#166534]">
-                Handover Step #{toastSuccess.sequenceNo} Sealed &amp; Audited ({toastSuccess.batchId})
+                {t.transporter.handoverSealedPrefix} #{toastSuccess.sequenceNo} {t.transporter.handoverSealedMid} ({toastSuccess.batchId})
               </p>
               <p className="text-[11px] text-[#14532D] font-mono">
-                Lock Code: {toastSuccess.eventHash.slice(0, 20)}... ({toastSuccess.savedRemotely ? 'Synced to Supabase' : 'Saved locally'})
+                {t.transporter.lockCodeLabel}: {toastSuccess.eventHash.slice(0, 20)}... ({toastSuccess.savedRemotely ? t.transporter.syncedSupabase : t.transporter.savedLocally})
               </p>
             </div>
           </div>
@@ -219,14 +221,14 @@ export function HandoverForm({
             to={`/trace/${toastSuccess.batchId}`}
             className="text-xs font-bold text-[#166534] underline shrink-0"
           >
-            Refresh Trace
+            {t.transporter.viewConsumerJourney}
           </Link>
         </div>
       )}
 
       <div>
         <label className="block text-xs font-semibold text-[#111827] mb-1.5">
-          Handover Stage
+          {t.transporter.handoverStage}
         </label>
         <div className="grid grid-cols-3 gap-2">
           {STAGE_OPTIONS.map((opt) => (
@@ -240,7 +242,11 @@ export function HandoverForm({
                   : 'border-[#E2E8E2] bg-[#F8FAF8] text-[#111827] hover:border-[#166534]'
               }`}
             >
-              {opt.label}
+              {opt.value === 'aggregator'
+                ? t.transporter.aggregatorLabel
+                : opt.value === 'transporter'
+                ? t.transporter.transporterLabel
+                : t.transporter.retailerLabel}
             </button>
           ))}
         </div>
@@ -249,7 +255,7 @@ export function HandoverForm({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label htmlFor="ho-handler" className="block text-xs font-semibold text-[#111827] mb-1">
-            Handler Name *
+            {t.transporter.handlerNameLabel}
           </label>
           <input
             id="ho-handler"
@@ -264,7 +270,7 @@ export function HandoverForm({
 
         <div>
           <label htmlFor="ho-price" className="block text-xs font-semibold text-[#111827] mb-1">
-            Price at This Step (₹/kg) *
+            {t.transporter.priceStepLabel}
           </label>
           <input
             id="ho-price"
@@ -282,7 +288,7 @@ export function HandoverForm({
 
       <div>
         <label htmlFor="ho-location" className="block text-xs font-semibold text-[#111827] mb-1">
-          Location *
+          {t.transporter.locationLabel}
         </label>
         <input
           id="ho-location"
@@ -297,12 +303,12 @@ export function HandoverForm({
 
       <div className="space-y-2">
         <label className="block text-xs font-semibold text-[#111827]">
-          Handover Photo Proof (Compressed &lt; 300 KB)
+          {t.transporter.photoProofLabel}
         </label>
         <div className="flex flex-wrap gap-2">
           <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] hover:bg-[#F1F5F1] px-3.5 py-2 text-xs font-bold text-[#111827]">
             <Upload className="h-4 w-4 text-[#166534]" aria-hidden="true" />
-            <span>Upload Photo</span>
+            <span>{t.transporter.uploadPhoto}</span>
             <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
           </label>
 
@@ -313,7 +319,7 @@ export function HandoverForm({
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#DC2626] px-3.5 py-2 text-xs font-bold text-white"
             >
               <X className="h-4 w-4" aria-hidden="true" />
-              Close Camera
+              {t.transporter.closeCamera}
             </button>
           ) : (
             <button
@@ -322,7 +328,7 @@ export function HandoverForm({
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] hover:bg-[#F1F5F1] px-3.5 py-2 text-xs font-bold text-[#111827]"
             >
               <Camera className="h-4 w-4 text-[#166534]" aria-hidden="true" />
-              <span>Capture with Camera</span>
+              <span>{t.transporter.captureCamera}</span>
             </button>
           )}
         </div>
@@ -335,7 +341,7 @@ export function HandoverForm({
               onClick={captureHandoverPhoto}
               className="w-full min-h-[40px] rounded-lg bg-[#166534] text-xs font-bold text-white"
             >
-              Capture Photo Now
+              {t.transporter.captureNow}
             </button>
           </div>
         )}
@@ -369,14 +375,14 @@ export function HandoverForm({
 
       <div>
         <label htmlFor="ho-notes" className="block text-xs font-semibold text-[#111827] mb-1">
-          Notes (Optional)
+          {t.transporter.notesOptionalLabel}
         </label>
         <textarea
           id="ho-notes"
           rows={2}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="e.g. Moisture 10.1%, crate seal intact."
+          placeholder={t.transporter.notesPlaceholder}
           className="w-full rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3 py-2 text-sm text-[#111827] focus:border-[#166534] focus:bg-white focus:outline-none"
         />
       </div>
@@ -395,12 +401,12 @@ export function HandoverForm({
         {submitting ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            <span>Locking &amp; Saving Handover...</span>
+            <span>{t.transporter.lockingSaving}</span>
           </>
         ) : (
           <>
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            <span>Save &amp; Lock Handover</span>
+            <span>{t.transporter.saveLockHandover}</span>
           </>
         )}
       </button>

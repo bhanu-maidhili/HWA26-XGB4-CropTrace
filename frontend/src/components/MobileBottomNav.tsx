@@ -17,7 +17,7 @@ export function MobileBottomNav({ variant = 'farmer', onOpenQuickAction }: Mobil
 
   if (variant === 'transporter' || variant === 'admin') {
     const transporterReadyPickups = data.orders.filter(
-      (o) => o.status === 'Confirmed' || o.status === 'Packed'
+      (o) => o.status !== 'Delivered'
     ).length;
     const tabs =
       variant === 'transporter'

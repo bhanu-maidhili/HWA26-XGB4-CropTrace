@@ -10,6 +10,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { OrderStatus } from '../../data/types';
 import { ORDER_FLOW } from '../../services/marketService';
 import { formatDateShort, formatINR, formatNumberIN } from '../../utils/format';
+import { formatCropWithVariety, translateDistrictText, translatePaymentMethod } from '../../utils/translateData';
 
 export function OrdersPage() {
   const { data, updateOrderStatus } = useAppData();
@@ -74,8 +75,9 @@ export function OrdersPage() {
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-[#4B5563]">
-                        {order.id} • {t.pages.orders.lot} {order.batchId}
+                      <span className="text-xs font-bold text-[#4B5563]">
+                        <span className="font-mono">{order.id}</span> • {t.pages.orders.lot}{' '}
+                        <span className="font-mono">{order.batchId}</span>
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <StatusBadge status={order.status} />
@@ -86,7 +88,7 @@ export function OrdersPage() {
                       {tBuyer(order.buyerName)}
                     </h3>
                     <p className="text-xs font-semibold text-[#166534]">
-                      {tCrop(order.cropName)} ({tVariety(order.variety)})
+                      {formatCropWithVariety(order.cropName, order.variety, tCrop, tVariety)}
                     </p>
                     <p className="mt-2 text-sm font-medium text-[#111827] tabular-nums">
                       {formatNumberIN(order.quantityKg)} {t.units.kg} × {formatINR(order.pricePerKg)}/{t.units.kg} •{' '}
@@ -100,7 +102,7 @@ export function OrdersPage() {
                     )}
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-[#4B5563]">
                       <Truck className="h-3.5 w-3.5 text-[#166534]" />
-                      {order.deliveryAddress}
+                      {translateDistrictText(order.deliveryAddress, lang)}
                     </p>
                   </div>
 
@@ -208,7 +210,7 @@ export function OrdersPage() {
               <div className="flex justify-between">
                 <span className="text-[#4B5563]">{t.pages.orders.cropLabel}</span>
                 <strong className="text-[#111827]">
-                  {tCrop(selectedOrder.cropName)} ({tVariety(selectedOrder.variety)})
+                  {formatCropWithVariety(selectedOrder.cropName, selectedOrder.variety, tCrop, tVariety)}
                 </strong>
               </div>
               <div className="flex justify-between">
@@ -228,7 +230,7 @@ export function OrdersPage() {
               {selectedOrder.paymentMethod && (
                 <div className="flex justify-between">
                   <span className="text-[#4B5563]">{t.pages.orders.paymentMethodLabel}</span>
-                  <strong className="text-[#111827]">{selectedOrder.paymentMethod}</strong>
+                  <strong className="text-[#111827]">{translatePaymentMethod(selectedOrder.paymentMethod, lang)}</strong>
                 </div>
               )}
               {selectedOrder.paymentTxnId && (

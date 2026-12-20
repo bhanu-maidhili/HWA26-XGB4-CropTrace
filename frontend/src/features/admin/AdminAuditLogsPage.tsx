@@ -3,48 +3,39 @@ import { ScrollText, Search } from 'lucide-react';
 import { BackToDashboard } from '../../components/BackToDashboard';
 import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { useLanguage } from '../../context/LanguageContext';
+import { LanguagePreference } from '../../data/types';
 import { AuditLogEntry, handoverService } from '../../services/handoverService';
+import {
+  translateAuditAction,
+  translateAuditTagLabel,
+  translateDistrictText,
+  translateRoleOrStage,
+} from '../../utils/translateData';
 
-function formatDetailTags(details: Record<string, unknown>): Array<{ label: string; value: string }> {
-  const labelMap: Record<string, string> = {
-    sequence_no: 'Step',
-    stage: 'Stage',
-    location: 'Location',
-    price_per_kg: 'Price',
-    crop_name: 'Crop',
-    crop_id: 'Crop ID',
-    listing_id: 'Listing',
-    order_id: 'Order',
-    txn_id: 'Txn',
-    method: 'Method',
-    status: 'Status',
-    quantity_kg: 'Qty',
-    event_hash: 'Hash',
-    attempted_path: 'Path',
-    user_role: 'Role',
-    required_role: 'Required',
-    limiter_key: 'Limiter',
-    error: 'Reason',
-    report_id: 'Report ID',
-    issue_type: 'Issue Type',
-    description: 'Details',
-  };
-
+function formatDetailTags(
+  details: Record<string, unknown>,
+  lang: LanguagePreference,
+  kgUnit: string,
+  tCrop: (s: string) => string
+): Array<{ label: string; value: string }> {
   const tags: Array<{ label: string; value: string }> = [];
   for (const [key, raw] of Object.entries(details || {})) {
     if (raw === null || raw === undefined || raw === '') continue;
-    const label = labelMap[key] || key.replace(/_/g, ' ');
+    const label = translateAuditTagLabel(key, lang);
     let value = String(raw);
-    if (key === 'price_per_kg') value = `₹${value}/kg`;
-    else if (key === 'quantity_kg') value = `${value} kg`;
+    if (key === 'price_per_kg') value = `₹${value}/${kgUnit}`;
+    else if (key === 'quantity_kg') value = `${value} ${kgUnit}`;
     else if (key === 'event_hash') value = `${value.slice(0, 10)}…`;
+    else if (key === 'stage' || key === 'user_role' || key === 'required_role') value = translateRoleOrStage(value, lang);
+    else if (key === 'location') value = translateDistrictText(value, lang);
+    else if (key === 'crop_name') value = tCrop(value);
     tags.push({ label, value });
   }
   return tags;
 }
 
 export function AdminAuditLogsPage() {
-  const { t } = useLanguage();
+  const { lang, t, tCrop } = useLanguage();
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
@@ -102,7 +93,7 @@ export function AdminAuditLogsPage() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter by Batch ID or User..."
+                placeholder={t.admin.filterPlaceholder}
                 className="min-h-[40px] rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] pl-9 pr-3 text-xs text-[#111827] focus:border-[#166534] focus:bg-white focus:outline-none"
               />
             </div>
@@ -114,7 +105,7 @@ export function AdminAuditLogsPage() {
             >
               {actions.map((act) => (
                 <option key={act} value={act}>
-                  {act === 'ALL' ? 'All Actions' : act}
+                  {act === 'ALL' ? t.admin.allActions : translateAuditAction(act, lang)}
                 </option>
               ))}
             </select>
@@ -124,20 +115,20 @@ export function AdminAuditLogsPage() {
 
       <section className="rounded-2xl border border-[#E2E8E2] bg-white shadow-sm overflow-hidden">
         {loading ? (
-          <p className="p-6 text-sm text-[#4B5563]">Loading audit logs...</p>
+          <p className="p-6 text-sm text-[#4B5563]">{t.admin.loadingLogs}</p>
         ) : filtered.length === 0 ? (
-          <p className="p-6 text-sm text-[#4B5563]">No matching audit log entries found.</p>
+          <p className="p-6 text-sm text-[#4B5563]">{t.admin.noLogsFound}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[#F8FAF8] border-b border-[#E2E8E2] text-[11px] uppercase text-[#4B5563]">
                 <tr>
-                  <th className="px-4 py-3 font-bold">Time</th>
-                  <th className="px-4 py-3 font-bold">User</th>
-                  <th className="px-4 py-3 font-bold">Role</th>
-                  <th className="px-4 py-3 font-bold">Action</th>
-                  <th className="px-4 py-3 font-bold">Batch ID</th>
-                  <th className="px-4 py-3 font-bold">Details</th>
+                  <th className="px-4 py-3 font-bold">{t.admin.colTime}</th>
+                  <th className="px-4 py-3 font-bold">{t.admin.colUser}</th>
+                  <th className="px-4 py-3 font-bold">{t.admin.colRole}</th>
+                  <th className="px-4 py-3 font-bold">{t.admin.colAction}</th>
+                  <th className="px-4 py-3 font-bold">{t.admin.colBatchId}</th>
+                  <th className="px-4 py-3 font-bold">{t.admin.colDetails}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8E2]">
@@ -153,10 +144,12 @@ export function AdminAuditLogsPage() {
                       })}
                     </td>
                     <td className="px-4 py-3 font-semibold text-[#111827]">{entry.user_name || '—'}</td>
-                    <td className="px-4 py-3 capitalize text-[#4B5563]">{entry.user_role || '—'}</td>
+                    <td className="px-4 py-3 text-[#4B5563]">
+                      {entry.user_role ? translateRoleOrStage(entry.user_role, lang) : '—'}
+                    </td>
                     <td className="px-4 py-3">
                       <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#166534]">
-                        {entry.action}
+                        {translateAuditAction(entry.action, lang)}
                       </span>
                     </td>
                     <td className="px-4 py-3 font-mono font-bold text-[#111827]">
@@ -164,7 +157,7 @@ export function AdminAuditLogsPage() {
                     </td>
                     <td className="px-4 py-3">
                       {(() => {
-                        const tags = formatDetailTags(entry.details);
+                        const tags = formatDetailTags(entry.details, lang, t.units.kg, tCrop);
                         if (tags.length === 0) {
                           return <span className="text-[#4B5563]">—</span>;
                         }

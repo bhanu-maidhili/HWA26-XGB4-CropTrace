@@ -17,7 +17,7 @@ function getCropThumb(cropName: string): string {
   if (name.includes('chilli')) return '/images/guntur-chilli.jpg';
   if (name.includes('paddy')) return '/images/sona-masoori-paddy.jpg';
   if (name.includes('cotton')) return '/images/cotton-crop.jpg';
-  if (name.includes('tomato')) return '/images/chilli-leaf.jpg';
+  if (name.includes('tomato')) return '/images/farm-hero.jpg';
   return '/images/land-plot-1.jpg';
 }
 

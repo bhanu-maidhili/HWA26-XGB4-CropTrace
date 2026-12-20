@@ -13,6 +13,12 @@ import {
   verifyHashChain,
 } from '../../utils/hashChain';
 import { guardRateLimit, resetRateLimit } from '../../utils/rateLimiter';
+import {
+  translateRoleOrStage,
+  translateStatusExtra,
+  translateTamperLabel,
+  translateTamperReason,
+} from '../../utils/translateData';
 
 interface IntegrityReportItem {
   batchId: string;
@@ -22,7 +28,7 @@ interface IntegrityReportItem {
 
 export function AdminIntegrityPage() {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [reports, setReports] = useState<IntegrityReportItem[]>([]);
   const [running, setRunning] = useState(false);
   const [lastCheckedAt, setLastCheckedAt] = useState<string>('');
@@ -179,14 +185,14 @@ export function AdminIntegrityPage() {
                   <p className="text-sm font-extrabold text-[#111827]">
                     <span className="font-mono text-[#166534] mr-2">{batchId}</span>
                     {verification.isValid
-                      ? `✓ Genuine Record — No Changes Made (${verification.checkedCount} steps checked)`
-                      : `⚠ Warning: Someone Changed This Record! (Step ${(verification.brokenIndex ?? 0) + 1}: ${
-                          chain[verification.brokenIndex ?? 0]?.stage || 'unknown'
+                      ? `${t.admin.genuineBannerPrefix} (${verification.checkedCount} ${t.admin.stepsCheckedSuffix})`
+                      : `${t.admin.tamperBannerPrefix} (${t.transporter.stepLabel} ${(verification.brokenIndex ?? 0) + 1}: ${
+                          translateRoleOrStage(chain[verification.brokenIndex ?? 0]?.stage || '', lang) || '—'
                         })`}
                   </p>
                   {!verification.isValid && (
                     <p className="font-mono text-[11px] text-[#7F1D1D] mt-0.5">
-                      Expected: {verification.expectedHash?.slice(0, 18) || '—'}... | Stored:{' '}
+                      {t.pages.buyerVerification.expectedLabel}: {verification.expectedHash?.slice(0, 18) || '—'}... | {t.pages.buyerVerification.storedLabel}:{' '}
                       {verification.actualHash?.slice(0, 18) || '—'}...
                     </p>
                   )}
@@ -196,14 +202,14 @@ export function AdminIntegrityPage() {
 
             <details className="group text-xs text-[#14532D]">
               <summary className="cursor-pointer select-none inline-flex items-center gap-1 font-bold hover:underline">
-                <span>Security Proof (Technical Details)</span>
+                <span>{t.admin.securityProofTitle}</span>
                 <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
               </summary>
               <div className="mt-2 space-y-1 rounded-xl border border-[#E2E8E2] bg-white p-3 font-mono text-[10px] text-[#111827] break-all">
                 {chain.map((ho) => (
                   <p key={ho.id || ho.sequence_no}>
                     <strong>
-                      Step {ho.sequence_no} ({ho.stage}):
+                      {t.transporter.stepLabel} {ho.sequence_no} ({translateRoleOrStage(ho.stage, lang)}):
                     </strong>{' '}
                     prev_hash={ho.prev_hash} | event_hash={ho.event_hash}
                   </p>
@@ -223,10 +229,10 @@ export function AdminIntegrityPage() {
             </span>
             <div>
               <h2 className="font-heading text-lg font-extrabold text-[#111827]">
-                5-Record Tamper Test
+                {t.admin.tamperPanelTitle}
               </h2>
               <p className="text-xs text-[#4B5563]">
-                Runs 5 live in-memory SHA-256 tamper simulations (Price, Date/Notes, Location, Handler Name, Chain Link) to prove 100% detection.
+                {t.admin.tamperPanelSub}
               </p>
             </div>
           </div>
@@ -250,10 +256,10 @@ export function AdminIntegrityPage() {
           <div className="space-y-3">
             <div className="flex items-center justify-between rounded-xl bg-[#DCFCE7] border border-[#166534]/25 px-4 py-2.5">
               <span className="text-xs font-bold text-[#166534]">
-                In-Memory SHA-256 Tamper Simulation Complete
+                {t.admin.simCompleteBanner}
               </span>
               <span className="rounded-full bg-[#166534] px-3 py-0.5 font-mono text-xs font-bold text-white">
-                {demoDetectedCount}/5 Detected ({Math.round((demoDetectedCount / 5) * 100)}%)
+                {demoDetectedCount}/5 {t.admin.detectedSuffix} ({Math.round((demoDetectedCount / 5) * 100)}%)
               </span>
             </div>
 
@@ -261,25 +267,25 @@ export function AdminIntegrityPage() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#F8FAF8] border-b border-[#E2E8E2] text-[11px] uppercase text-[#4B5563]">
                   <tr>
-                    <th className="px-3.5 py-2.5 font-bold">Case</th>
-                    <th className="px-3.5 py-2.5 font-bold">Step</th>
-                    <th className="px-3.5 py-2.5 font-bold">Tamper Reason</th>
-                    <th className="px-3.5 py-2.5 font-bold">Status</th>
+                    <th className="px-3.5 py-2.5 font-bold">{t.admin.colCase}</th>
+                    <th className="px-3.5 py-2.5 font-bold">{t.admin.colStep}</th>
+                    <th className="px-3.5 py-2.5 font-bold">{t.admin.colReason}</th>
+                    <th className="px-3.5 py-2.5 font-bold">{t.admin.colSimStatus}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8E2]">
                   {demoResults.map((row) => (
                     <tr key={row.caseNumber} className="hover:bg-[#F8FAF8]">
                       <td className="px-3.5 py-2.5 font-bold text-[#111827] whitespace-nowrap">
-                        ({row.caseNumber}) {row.label}
+                        ({row.caseNumber}) {translateTamperLabel(row.label, lang)}
                       </td>
                       <td className="px-3.5 py-2.5 font-mono text-[#166534] whitespace-nowrap">
-                        Step {row.stepNo} ({row.stage})
+                        {t.transporter.stepLabel} {row.stepNo} ({translateRoleOrStage(row.stage, lang)})
                       </td>
                       <td className="px-3.5 py-2.5 text-[#4B5563]">
-                        <p>{row.reason}</p>
+                        <p>{translateTamperReason(row.reason, lang)}</p>
                         <p className="font-mono text-[10px] text-[#7F1D1D] mt-0.5">
-                          Expected: {row.expectedHash.slice(0, 14)}... | Actual: {row.actualHash.slice(0, 14)}...
+                          {t.pages.buyerVerification.expectedLabel}: {row.expectedHash.slice(0, 14)}... | {t.pages.buyerVerification.storedLabel}: {row.actualHash.slice(0, 14)}...
                         </p>
                       </td>
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
@@ -290,7 +296,9 @@ export function AdminIntegrityPage() {
                               : 'bg-[#F1F5F1] text-[#4B5563]'
                           }`}
                         >
-                          {row.detected ? 'Tamper Detected' : 'Missed'}
+                          {row.detected
+                            ? translateStatusExtra('Tamper Detected', lang)
+                            : translateStatusExtra('Missed', lang)}
                         </span>
                       </td>
                     </tr>
@@ -311,10 +319,10 @@ export function AdminIntegrityPage() {
             </span>
             <div>
               <h2 className="font-heading text-lg font-extrabold text-[#111827]">
-                Rate Limit Guard (429 Too Many Requests)
+                {t.admin.ratePanelTitle}
               </h2>
               <p className="text-xs text-[#4B5563]">
-                Simulates 6 rapid actions inside a 10-second window (limit: 5) and logs the blocked 429 event to Audit Logs.
+                {t.admin.ratePanelSub}
               </p>
             </div>
           </div>
@@ -338,7 +346,7 @@ export function AdminIntegrityPage() {
               HTTP {rateLimitTestResult.status}: {rateLimitTestResult.message}
             </span>
             <span className="rounded-full bg-white px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#DC2626]">
-              {rateLimitTestResult.allowedCount} allowed → 6th blocked (429 Logged)
+              {rateLimitTestResult.allowedCount} {t.admin.rateAllowedSuffix}
             </span>
           </div>
         )}

@@ -22,6 +22,7 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
           <button
             key={opt.code}
             type="button"
+            lang={opt.code}
             onClick={() => setLang(opt.code)}
             aria-pressed={active}
             className={`rounded-lg font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#166534] ${

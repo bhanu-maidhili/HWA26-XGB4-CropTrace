@@ -8,12 +8,13 @@ import { useAppData } from '../../context/AppDataContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { PurchaseRequest } from '../../data/types';
 import { computeLineTotal, formatINR, formatNumberIN } from '../../utils/format';
+import { formatCropWithVariety, translateDistrictText, translateKnownText } from '../../utils/translateData';
 import { CounterOfferModal } from './CounterOfferModal';
 
 export function ProcurementPage() {
   const { data, acceptPurchaseRequest, rejectPurchaseRequest, counterPurchaseRequest } =
     useAppData();
-  const { t, tCrop, tVariety, tBuyer } = useLanguage();
+  const { lang, t, tCrop, tVariety, tBuyer } = useLanguage();
   const [filter, setFilter] = useState<'All' | 'Open' | 'Closed'>('All');
   const [counterTarget, setCounterTarget] = useState<PurchaseRequest | null>(null);
 
@@ -82,10 +83,10 @@ export function ProcurementPage() {
                   </div>
 
                   <h2 className="mt-2 font-heading text-lg font-bold text-[#111827]">
-                    {tBuyer(req.buyerName)} — {tCrop(req.cropName)}
+                    {tBuyer(req.buyerName)} — {formatCropWithVariety(req.cropName, req.variety, tCrop, tVariety)}
                   </h2>
                   <p className="text-xs text-[#4B5563]">
-                    {req.buyerLocation} • {t.pages.procurement.variety}: {tVariety(req.variety)}
+                    {translateDistrictText(req.buyerLocation, lang)} • {t.pages.procurement.variety}: {tVariety(req.variety)}
                   </p>
                 </div>
 
@@ -169,7 +170,7 @@ export function ProcurementPage() {
                         >
                           {actorLabel} ({tBuyer(entry.actorName)}):
                         </span>{' '}
-                        <span className="text-[#111827]">{entry.note}</span>
+                        <span className="text-[#111827]">{translateKnownText(entry.note, lang)}</span>
                       </div>
                       <span className="font-semibold text-[#111827] tabular-nums shrink-0">
                         {formatINR(entry.pricePerKg)}/{t.units.kg} • {localizedTs}

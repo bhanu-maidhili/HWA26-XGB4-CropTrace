@@ -28,11 +28,12 @@ import {
 import { loadBatchRatings, summarizeBatchRatings } from '../../utils/buyerFeedback';
 import { guardRateLimit } from '../../utils/rateLimiter';
 import { onPhotoError, resolvePhotoSrc } from '../../utils/imageFallback';
+import { translateDistrictText } from '../../utils/translateData';
 
 export function Marketplace() {
   const { data, sendPurchaseRequest } = useAppData();
   const { user } = useAuth();
-  const { t, tCrop, tVariety } = useLanguage();
+  const { lang, t, tCrop, tVariety } = useLanguage();
   const [searchParams] = useSearchParams();
 
   const [query, setQuery] = useState('');
@@ -179,15 +180,15 @@ export function Marketplace() {
     const qty = Number(qtyKg);
     const price = Number(offerPrice);
     if (!Number.isFinite(qty) || qty <= 0 || qty > selectedListing.availableKg) {
-      setBidError(`Enter a quantity between 1 and ${formatNumberIN(selectedListing.availableKg)} kg.`);
+      setBidError(`${t.pages.marketplace.qtyErrPrefix} ${formatNumberIN(selectedListing.availableKg)} ${t.units.kg}.`);
       return;
     }
     if (!Number.isFinite(price) || price <= 0) {
-      setBidError('Enter a valid offer rate above ₹0/kg.');
+      setBidError(t.pages.marketplace.rateErr);
       return;
     }
     if (!deliveryHub.trim()) {
-      setBidError('Enter a delivery hub or destination.');
+      setBidError(t.pages.marketplace.hubErr);
       return;
     }
 
@@ -214,7 +215,7 @@ export function Marketplace() {
     });
 
     setSuccessMsg(
-      `Purchase request sent for ${formatNumberIN(qty)} kg ${selectedListing.cropName} (${formatINR(
+      `${t.pages.marketplace.requestSentPrefix} ${formatNumberIN(qty)} ${t.units.kg} ${tCrop(selectedListing.cropName)} (${formatINR(
         computeLineTotal(qty, price)
       )}).`
     );
@@ -305,7 +306,7 @@ export function Marketplace() {
             >
               {SOURCING_REGIONS.map((region) => (
                 <option key={region} value={region}>
-                  {region === 'All AP Regions' ? t.pages.marketplace.allRegions : region}
+                  {region === 'All AP Regions' ? t.pages.marketplace.allRegions : translateDistrictText(region, lang)}
                 </option>
               ))}
             </select>
@@ -342,7 +343,7 @@ export function Marketplace() {
         {nearbyOrigin && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#DCFCE7]/40 border border-[#166534]/20 px-3 py-2 text-xs">
             <span className="font-semibold text-[#166534]">
-              Sorted nearest-first from <strong>{nearbyOrigin.label}</strong>
+              {t.pages.marketplace.sortedFrom} <strong>{translateDistrictText(nearbyOrigin.label, lang)}</strong>
             </span>
             <div className="flex items-center gap-1.5">
               {[150, 300, 600].map((km) => (
@@ -368,9 +369,9 @@ export function Marketplace() {
       {filtered.length === 0 ? (
         <EmptyState
           icon={<Store className="h-6 w-6" />}
-          title="No produce lots match this region or search"
-          description="Try selecting a different Andhra Pradesh sourcing region or clearing your crop filters."
-          actionLabel="Reset filters"
+          title={t.pages.marketplace.emptyTitle}
+          description={t.pages.marketplace.emptyDesc}
+          actionLabel={t.pages.marketplace.resetFilters}
           onAction={resetFilters}
         />
       ) : (
@@ -409,7 +410,7 @@ export function Marketplace() {
                   <div>
                     <h2 className="font-heading text-lg font-bold text-[#111827]">{tCrop(item.cropName)}</h2>
                     <p className="text-xs text-[#4B5563]">
-                      {tVariety(item.variety)} • {item.farmerName} ({item.village}, {item.region || item.district})
+                      {tVariety(item.variety)} • {item.farmerName} ({translateDistrictText(item.village, lang)}, {translateDistrictText(item.region || item.district, lang)})
                     </p>
                   </div>
 
@@ -475,10 +476,10 @@ export function Marketplace() {
       <Modal
         open={Boolean(detailListing)}
         onClose={() => setDetailListing(null)}
-        title={detailListing ? `${tCrop(detailListing.cropName)} (${detailListing.batchId})` : 'Produce Details'}
+        title={detailListing ? `${tCrop(detailListing.cropName)} (${detailListing.batchId})` : t.pages.marketplace.title}
         subtitle={
           detailListing
-            ? `${detailListing.variety} • ${detailListing.farmerName}`
+            ? `${tVariety(detailListing.variety)} • ${detailListing.farmerName}`
             : undefined
         }
         maxWidthClass="max-w-lg"
@@ -497,28 +498,28 @@ export function Marketplace() {
               <img
                 src={resolvePhotoSrc(detailListing.imageUrl)}
                 onError={onPhotoError}
-                alt={detailListing.cropName}
+                alt={tCrop(detailListing.cropName)}
                 className="h-44 w-full rounded-xl object-cover border border-[#E2E8E2] bg-[#EEF2EE]"
               />
 
               <div className="grid grid-cols-3 gap-2.5 text-xs">
                 <div className="rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-2.5">
-                  <span className="text-[#4B5563] block">Quality Grade</span>
+                  <span className="text-[#4B5563] block">{t.pages.marketplace.qualityGradeLabel}</span>
                   <div className="mt-1">
                     <StatusBadge status={detailListing.grade} />
                   </div>
                 </div>
                 <div className="rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-2.5">
-                  <span className="text-[#4B5563] block">Moisture %</span>
+                  <span className="text-[#4B5563] block">{t.pages.marketplace.moistureLabel}</span>
                   <strong className="mt-1 inline-flex items-center gap-1 text-sm text-[#111827] tabular-nums">
                     <Droplets className="h-3.5 w-3.5 text-[#166534]" aria-hidden="true" />
-                    {linkedBatch?.moisturePercent ? `${linkedBatch.moisturePercent}%` : 'Tested Clean'}
+                    {linkedBatch?.moisturePercent ? `${linkedBatch.moisturePercent}%` : t.pages.marketplace.testedClean}
                   </strong>
                 </div>
                 <div className="rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-2.5">
-                  <span className="text-[#4B5563] block">Origin</span>
+                  <span className="text-[#4B5563] block">{t.pages.marketplace.originLabel}</span>
                   <strong className="mt-1 block text-xs text-[#111827] truncate">
-                    {detailListing.village}, {detailListing.region || detailListing.district}
+                    {translateDistrictText(detailListing.village, lang)}, {translateDistrictText(detailListing.region || detailListing.district, lang)}
                   </strong>
                 </div>
               </div>
@@ -530,10 +531,10 @@ export function Marketplace() {
 
               <div className="rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-3.5 flex items-center justify-between text-xs">
                 <span className="font-semibold text-[#4B5563]">
-                  Available Quantity: <strong className="text-[#111827] tabular-nums">{formatNumberIN(detailListing.availableKg)} kg</strong>
+                  {t.pages.marketplace.availableQtyLabel}: <strong className="text-[#111827] tabular-nums">{formatNumberIN(detailListing.availableKg)} {t.units.kg}</strong>
                 </span>
                 <span className="font-bold text-[#166534] tabular-nums">
-                  Farmer Ask: {formatINR(detailListing.pricePerKg)}/kg
+                  {t.pages.marketplace.farmerAskLabel}: {formatINR(detailListing.pricePerKg)}/{t.units.kg}
                 </span>
               </div>
 
@@ -548,7 +549,7 @@ export function Marketplace() {
                       </span>
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-bold text-[#92400E] tabular-nums">
                         <Star className="h-3.5 w-3.5 fill-[#D97706] text-[#D97706]" aria-hidden="true" />
-                        {summary.count > 0 ? `${summary.avg} / 5 (${summary.count})` : 'New Lot'}
+                        {summary.count > 0 ? `${summary.avg} / 5 (${summary.count})` : t.pages.marketplace.newLot}
                       </span>
                     </div>
                     {summary.items.length === 0 ? (
@@ -588,7 +589,7 @@ export function Marketplace() {
                   className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] hover:bg-[#F1F5F1] px-4 py-2 text-xs font-bold text-[#111827] transition"
                 >
                   <QrCode className="h-4 w-4 text-[#166534]" aria-hidden="true" />
-                  Origin QR
+                  {t.pages.marketplace.originQr}
                 </Link>
               </div>
             </div>
@@ -607,21 +608,23 @@ export function Marketplace() {
             : undefined
         }
       >
-        {selectedListing && (
+        {selectedListing && (() => {
+          const summary = summarizeBatchRatings(verifiedRatings, selectedListing.batchId);
+          return (
           <form onSubmit={handleSubmitBid} className="space-y-4">
             <div className="flex items-center justify-between rounded-xl bg-[#DBEAFE]/70 px-3.5 py-2.5 text-xs">
               <span className="font-semibold text-[#1D4ED8]">
-                Mandi Ref: {formatINR(selectedListing.mandiRefPerKg)}/kg
+                {t.pages.listings.mandiRef}: {formatINR(selectedListing.mandiRefPerKg)}/{t.units.kg}
               </span>
               <span className="font-semibold text-[#166534]">
-                Farmer Ask: {formatINR(selectedListing.pricePerKg)}/kg
+                {t.pages.marketplace.farmerAskLabel}: {formatINR(selectedListing.pricePerKg)}/{t.units.kg}
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="bid-qty" className="block text-xs font-semibold text-[#111827] mb-1">
-                  Quantity (kg)
+                  {t.pages.marketplace.qtyLabel}
                 </label>
                 <input
                   id="bid-qty"
@@ -637,13 +640,13 @@ export function Marketplace() {
                   className="w-full rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3 py-2 text-sm font-semibold text-[#111827] tabular-nums focus:border-[#166534] focus:bg-white focus:outline-none"
                 />
                 <p className="mt-1 text-[11px] text-[#4B5563]">
-                  Max {formatNumberIN(selectedListing.availableKg)} kg
+                  {t.pages.marketplace.maxPrefix} {formatNumberIN(selectedListing.availableKg)} {t.units.kg}
                 </p>
               </div>
 
               <div>
                 <label htmlFor="bid-rate" className="block text-xs font-semibold text-[#111827] mb-1">
-                  Your Offer (₹/kg)
+                  {t.pages.marketplace.offerLabel}
                 </label>
                 <input
                   id="bid-rate"
@@ -658,7 +661,7 @@ export function Marketplace() {
                   className="w-full rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3 py-2 text-sm font-semibold text-[#111827] tabular-nums focus:border-[#166534] focus:bg-white focus:outline-none"
                 />
                 <p className="mt-1 text-[11px] text-[#4B5563]">
-                  {formatINR(perKgToPerQuintal(parsedPrice))}/quintal
+                  {formatINR(perKgToPerQuintal(parsedPrice))}/{t.pages.marketplace.quintal}
                 </p>
               </div>
             </div>
@@ -676,23 +679,43 @@ export function Marketplace() {
                   setDeliveryHub(e.target.value);
                   setBidError('');
                 }}
-                placeholder="e.g. APMC Wholesale Yard, Vijayawada"
+                placeholder={t.pages.marketplace.deliveryHubPlaceholder}
                 className="w-full rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3 py-2 text-sm text-[#111827] focus:border-[#166534] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
               <label htmlFor="bid-note" className="block text-xs font-semibold text-[#111827] mb-1">
-                Pickup &amp; Quality Note
+                {t.pages.marketplace.pickupQualityNote}
               </label>
               <textarea
                 id="bid-note"
                 rows={2}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Specify transport schedule, moisture check, or packaging terms..."
+                placeholder={t.pages.marketplace.notePlaceholder}
                 className="w-full rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3 py-2 text-sm text-[#111827] focus:border-[#166534] focus:bg-white focus:outline-none"
               />
+            </div>
+
+            {/* Compact Product Reviews */}
+            <div className="rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-3 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-[#111827]">
+                  {t.extra.verifiedBatchReviews}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-bold text-[#92400E] tabular-nums">
+                  <Star className="h-3 w-3 fill-[#D97706] text-[#D97706]" aria-hidden="true" />
+                  {summary.count > 0 ? `${summary.avg} / 5 (${summary.count})` : t.pages.marketplace.newLot}
+                </span>
+              </div>
+              {summary.items.length === 0 ? (
+                <p className="text-[11px] text-[#4B5563]">{t.extra.noVerifiedReviews}</p>
+              ) : (
+                <p className="text-[11px] text-[#4B5563] line-clamp-2">
+                  <strong className="text-[#111827]">{summary.items[0].buyerName}:</strong> {summary.items[0].comment}
+                </p>
+              )}
             </div>
 
             {bidError && (
@@ -703,10 +726,10 @@ export function Marketplace() {
 
             <div className="rounded-xl bg-[#F1F5F1] p-3.5 flex items-center justify-between">
               <span className="text-xs font-semibold text-[#4B5563]">
-                {formatNumberIN(parsedQty)} kg × {formatINR(parsedPrice)}/kg
+                {formatNumberIN(parsedQty)} {t.units.kg} × {formatINR(parsedPrice)}/{t.units.kg}
               </span>
               <span className="font-heading text-lg font-extrabold text-[#111827] tabular-nums">
-                Total: {formatINR(bidTotal)}
+                {t.pages.marketplace.totalLabel}: {formatINR(bidTotal)}
               </span>
             </div>
 
@@ -714,28 +737,29 @@ export function Marketplace() {
               type="submit"
               className="w-full min-h-[44px] rounded-xl bg-[#166534] hover:bg-[#14532D] active:scale-[0.98] py-2.5 text-sm font-bold text-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#166534] focus-visible:ring-offset-2"
             >
-              Submit Purchase Request
+              {t.pages.marketplace.submitRequestBtn}
             </button>
           </form>
-        )}
+          );
+        })()}
       </Modal>
 
       {/* Nearby Location Consent & PIN/District Fallback Modal */}
       <Modal
         open={nearbyModalOpen}
         onClose={() => setNearbyModalOpen(false)}
-        title="Find Nearby Harvest Lots"
-        subtitle="Sort Andhra Pradesh farm-gate lots by approximate distance"
+        title={t.pages.marketplace.nearbyTitle}
+        subtitle={t.pages.marketplace.nearbySub}
       >
         {nearbyStep === 'consent' ? (
           <div className="space-y-4">
             <div className="rounded-xl border border-[#DCFCE7] bg-[#F8FAF8] p-4 text-xs text-[#111827] space-y-1.5">
               <p className="font-bold text-[#166534] flex items-center gap-1.5">
                 <Navigation className="h-4 w-4" aria-hidden="true" />
-                Use Browser Location?
+                {t.pages.marketplace.useBrowserLoc}
               </p>
               <p className="text-[#4B5563] leading-relaxed">
-                CropTrace calculates approximate km distance locally on your device against Andhra Pradesh mandal &amp; district coordinates—no location data is stored or shared.
+                {t.pages.marketplace.useBrowserLocDesc}
               </p>
             </div>
 
@@ -749,12 +773,12 @@ export function Marketplace() {
                 {nearbyLoading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Checking GPS Location...
+                    {t.pages.marketplace.checkingGps}
                   </>
                 ) : (
                   <>
                     <Navigation className="h-4 w-4" aria-hidden="true" />
-                    Allow Location Access
+                    {t.pages.marketplace.allowLocation}
                   </>
                 )}
               </button>
@@ -763,7 +787,7 @@ export function Marketplace() {
                 onClick={() => setNearbyStep('manual')}
                 className="w-full min-h-[42px] rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] hover:bg-[#F1F5F1] py-2 text-xs font-semibold text-[#111827] transition"
               >
-                Enter 6-Digit PIN or District Instead
+                {t.pages.marketplace.enterPinInstead}
               </button>
             </div>
           </div>
@@ -777,7 +801,7 @@ export function Marketplace() {
 
             <div>
               <label htmlFor="nearby-pin-input" className="block text-xs font-semibold text-[#111827] mb-1">
-                6-Digit PIN Code or District / Village
+                {t.pages.marketplace.pinLabel}
               </label>
               <input
                 id="nearby-pin-input"
@@ -788,7 +812,7 @@ export function Marketplace() {
                   setManualLocInput(e.target.value);
                   setManualLocError('');
                 }}
-                placeholder="e.g. 520001, 522001, Vijayawada, or Guntur"
+                placeholder={t.pages.marketplace.pinPlaceholder}
                 className="w-full min-h-[42px] rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] px-3 py-2 text-sm text-[#111827] focus:border-[#166534] focus:bg-white focus:outline-none"
               />
               {manualLocError && (
@@ -800,7 +824,7 @@ export function Marketplace() {
 
             <div>
               <p className="text-[11px] font-semibold uppercase text-[#4B5563] mb-1.5">
-                Quick Select AP Hub
+                {t.pages.marketplace.quickSelectHub}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {QUICK_AP_DISTRICTS.map((hub) => (
@@ -816,7 +840,7 @@ export function Marketplace() {
                     }}
                     className="rounded-lg border border-[#E2E8E2] bg-[#F8FAF8] hover:border-[#166534] hover:bg-[#DCFCE7] px-2.5 py-1 text-xs font-semibold text-[#111827] transition"
                   >
-                    {hub}
+                    {translateDistrictText(hub, lang)}
                   </button>
                 ))}
               </div>
@@ -826,7 +850,7 @@ export function Marketplace() {
               type="submit"
               className="w-full min-h-[44px] rounded-xl bg-[#166534] hover:bg-[#14532D] py-2.5 text-sm font-bold text-white transition"
             >
-              Show Nearby Lots
+              {t.pages.marketplace.showNearbyLots}
             </button>
           </form>
         )}

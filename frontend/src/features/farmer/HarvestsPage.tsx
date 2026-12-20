@@ -12,6 +12,7 @@ import { HarvestBatch, QualityGrade } from '../../data/types';
 import { formatDateShort, formatNumberIN, kgToQuintals } from '../../utils/format';
 import { compressImageToMaxKB } from '../../utils/imageCompress';
 import { onPhotoError, resolvePhotoSrc } from '../../utils/imageFallback';
+import { translateKnownText } from '../../utils/translateData';
 
 const CUSTOM_CROP_OPTION = '__custom__';
 const COMMON_HARVEST_CROPS = [
@@ -184,7 +185,7 @@ export function HarvestsPage() {
                       {t.pages.harvests.harvestedOn}: {formatDateShort(batch.harvestDate, lang)}
                     </span>
                   </div>
-                  <p className="mt-2 text-xs text-[#4B5563] line-clamp-2">{batch.notes}</p>
+                  <p className="mt-2 text-xs text-[#4B5563] line-clamp-2">{translateKnownText(batch.notes, lang)}</p>
                 </div>
               </div>
 

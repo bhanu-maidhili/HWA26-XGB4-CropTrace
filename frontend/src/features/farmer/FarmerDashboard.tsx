@@ -50,7 +50,11 @@ function localizeActivity(
     for (const [k, v] of Object.entries(t.plots)) out = out.split(k).join(v);
     for (const [k, v] of Object.entries(t.statuses)) out = out.split(k).join(v);
     for (const [k, v] of Object.entries(t.buyers)) out = out.split(k).join(v);
-    return out.replace(/\bkg\b/g, t.units.kg).replace(/\bAcres\b/g, t.units.acres);
+    return out
+      .replace(/\bkg\b/g, t.units.kg)
+      .replace(/\bAcres\b/g, t.units.acres)
+      .replace(/\blogged\b/g, L.logged)
+      .replace(/\bcreated\b/g, L.created);
   };
 
   if (act.title.startsWith('Purchase request received from ')) {

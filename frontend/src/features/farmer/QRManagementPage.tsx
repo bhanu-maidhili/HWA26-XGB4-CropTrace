@@ -8,6 +8,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { handoverService } from '../../services/handoverService';
 import { formatDateShort, formatNumberIN } from '../../utils/format';
 import { verifyHashChain } from '../../utils/hashChain';
+import { translateDistrictText } from '../../utils/translateData';
 
 export function QRManagementPage() {
   const { data, logQrEvent } = useAppData();
@@ -20,7 +21,9 @@ export function QRManagementPage() {
     Promise.all(
       data.batches.map(async (b) => {
         const chain = await handoverService.fetchHandoversForBatch(b.id);
-        if (chain.length === 0) return [b.id, 'none'] as const;
+        if (chain.length === 0) {
+          return [b.id, b.timeline.length > 0 || Boolean(b.harvestDate) ? 'genuine' : 'none'] as const;
+        }
         const check = await verifyHashChain(chain);
         return [b.id, check.isValid ? 'genuine' : 'tampered'] as const;
       })
@@ -97,7 +100,7 @@ export function QRManagementPage() {
               key={land.id}
               code={land.id}
               title={tPlot(land.name)}
-              subtitle={`${t.pages.lands.surveyNo} ${land.surveyNo} • ${land.areaAcres} ${t.units.acres} • ${land.village}`}
+              subtitle={`${t.pages.lands.surveyNo} ${land.surveyNo} • ${land.areaAcres} ${t.units.acres} • ${translateDistrictText(land.village, lang)}`}
               kind="Land"
               onExport={logQrEvent}
             />

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { EmptyState } from '../../components/EmptyState';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { StatCard } from '../../components/StatCard';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppData } from '../../context/AppDataContext';
@@ -20,11 +21,12 @@ import { useLanguage } from '../../context/LanguageContext';
 import { SOURCING_REGIONS } from '../../data/mockData';
 import { formatINR, formatNumberIN } from '../../utils/format';
 import { onPhotoError, resolvePhotoSrc } from '../../utils/imageFallback';
+import { translateDistrictText } from '../../utils/translateData';
 
 export function BuyerDashboard() {
   const { data } = useAppData();
   const { user } = useAuth();
-  const { t, tCrop } = useLanguage();
+  const { lang, t, tCrop } = useLanguage();
   const navigate = useNavigate();
   const [regionFilter, setRegionFilter] = useState<string>('All AP Regions');
 
@@ -63,6 +65,7 @@ export function BuyerDashboard() {
           </p>
         </div>
         <div className="flex flex-row flex-wrap items-center gap-2.5 shrink-0">
+          <PageVoiceButton text={t.voiceScripts.buyerDashboard} />
           <Link
             to="/buyer/requests"
             className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] hover:bg-[#F1F5F1] px-4 py-2 text-xs font-semibold text-[#111827] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#166534]"
@@ -136,7 +139,7 @@ export function BuyerDashboard() {
                 >
                   {SOURCING_REGIONS.map((region) => (
                     <option key={region} value={region}>
-                      {region === 'All AP Regions' ? t.buyerDashboard.allRegions : region}
+                      {region === 'All AP Regions' ? t.buyerDashboard.allRegions : translateDistrictText(region, lang)}
                     </option>
                   ))}
                 </select>
@@ -186,7 +189,7 @@ export function BuyerDashboard() {
                       {tCrop(item.cropName)}
                     </h3>
                     <p className="text-xs text-[#4B5563]">
-                      {item.farmerName} • {item.village}, {item.region || item.district}
+                      {item.farmerName} • {translateDistrictText(item.village, lang)}, {translateDistrictText(item.region || item.district, lang)}
                     </p>
                     <div className="mt-auto pt-3 flex items-baseline justify-between text-xs tabular-nums">
                       <span className="font-heading text-base font-extrabold text-[#166534]">
@@ -239,13 +242,13 @@ export function BuyerDashboard() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <p className="text-xs font-bold text-[#111827] truncate">{req.cropName}</p>
+                    <p className="text-xs font-bold text-[#111827] truncate">{tCrop(req.cropName)}</p>
                     <StatusBadge
                       status={req.status === 'Countered' ? 'Countered by Farmer' : req.status}
                     />
                   </div>
                   <p className="text-xs text-[#4B5563] mt-0.5 tabular-nums">
-                    {formatNumberIN(req.quantityKg)} kg × {formatINR(req.offerPricePerKg)}/kg
+                    {formatNumberIN(req.quantityKg)} {t.units.kg} × {formatINR(req.offerPricePerKg)}/{t.units.kg}
                   </p>
                 </div>
               </li>
@@ -259,12 +262,12 @@ export function BuyerDashboard() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <p className="text-xs font-bold text-[#111827] truncate">
-                      Order {ord.id} ({ord.cropName})
+                      {t.pages.buyerOrders.orderPrefix} {ord.id} ({tCrop(ord.cropName)})
                     </p>
                     <StatusBadge status={ord.status} />
                   </div>
                   <p className="text-xs text-[#4B5563] mt-0.5 tabular-nums">
-                    {formatINR(ord.totalAmount)} • Batch {ord.batchId}
+                    {formatINR(ord.totalAmount)} • {t.pages.buyerOrders.batch} {ord.batchId}
                   </p>
                 </div>
               </li>

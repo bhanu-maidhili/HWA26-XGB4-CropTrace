@@ -1,22 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { Building2, Camera, CheckCircle2, MapPin, Phone, User } from 'lucide-react';
 import { BackToDashboard } from '../../components/BackToDashboard';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { useAppData } from '../../context/AppDataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { compressImageToMaxKB } from '../../utils/imageCompress';
+import { normalizeFarmerDistrict, translateDistrictText } from '../../utils/translateData';
 
 export function ProfilePage() {
   const { data, updateFarmerProfile } = useAppData();
   const { user, updateUser } = useAuth();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
 
   const isBuyer = user?.role === 'buyer';
   const activeProfile = isBuyer && user ? user : data.farmerProfile;
+  const resolvedDistrict = isBuyer
+    ? activeProfile.district
+    : normalizeFarmerDistrict(activeProfile.businessOrVillage, activeProfile.district);
 
   const [name, setName] = useState(activeProfile.name);
   const [locationOrHub, setLocationOrHub] = useState(activeProfile.businessOrVillage);
-  const [district, setDistrict] = useState(activeProfile.district);
+  const [district, setDistrict] = useState(resolvedDistrict);
   const [phone, setPhone] = useState(activeProfile.phone);
   const [email, setEmail] = useState(activeProfile.email);
   const [avatarUrl, setAvatarUrl] = useState(activeProfile.avatarUrl || '');
@@ -25,11 +30,11 @@ export function ProfilePage() {
   useEffect(() => {
     setName(activeProfile.name);
     setLocationOrHub(activeProfile.businessOrVillage);
-    setDistrict(activeProfile.district);
+    setDistrict(resolvedDistrict);
     setPhone(activeProfile.phone);
     setEmail(activeProfile.email);
     setAvatarUrl(activeProfile.avatarUrl || '');
-  }, [activeProfile.id, activeProfile.name, activeProfile.businessOrVillage, activeProfile.district, activeProfile.phone, activeProfile.email, activeProfile.avatarUrl]);
+  }, [activeProfile.id, activeProfile.name, activeProfile.businessOrVillage, resolvedDistrict, activeProfile.phone, activeProfile.email, activeProfile.avatarUrl]);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -67,16 +72,19 @@ export function ProfilePage() {
   return (
     <div className="w-full space-y-6">
       <div className="rounded-2xl border border-[#E2E8E2] bg-white p-5 sm:p-6 shadow-sm">
-        <div className="space-y-2">
-          <BackToDashboard />
-          <div>
-            <h1 className="font-heading text-2xl font-extrabold text-[#111827]">
-              {isBuyer ? t.profile.buyerProfile : t.profile.myProfile}
-            </h1>
-            <p className="text-sm text-[#4B5563]">
-              {isBuyer ? t.profile.buyerSubtitle : t.profile.farmerSubtitle}
-            </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-2">
+            <BackToDashboard />
+            <div>
+              <h1 className="font-heading text-2xl font-extrabold text-[#111827]">
+                {isBuyer ? t.profile.buyerProfile : t.profile.myProfile}
+              </h1>
+              <p className="text-sm text-[#4B5563]">
+                {isBuyer ? t.profile.buyerSubtitle : t.profile.farmerSubtitle}
+              </p>
+            </div>
           </div>
+          <PageVoiceButton text={t.voiceScripts.profile} className="self-start" />
         </div>
 
         <form onSubmit={handleSave} className="mt-6 space-y-6">
@@ -93,7 +101,7 @@ export function ProfilePage() {
             <div className="flex-1">
               <p className="text-sm font-bold text-[#111827]">{name}</p>
               <p className="text-xs text-[#4B5563]">
-                {locationOrHub} • {district}
+                {translateDistrictText(locationOrHub, lang)} • {translateDistrictText(district, lang)}
               </p>
               <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#166534] bg-white px-3 py-1.5 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/50 transition">
                 <Camera className="h-3.5 w-3.5" />
