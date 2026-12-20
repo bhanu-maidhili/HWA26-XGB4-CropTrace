@@ -3,6 +3,7 @@ import { ArrowRight, Eye, QrCode, ShieldCheck, Truck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BackToDashboard } from '../../components/BackToDashboard';
 import { Modal } from '../../components/Modal';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppData } from '../../context/AppDataContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -12,7 +13,7 @@ import { formatDateShort, formatINR, formatNumberIN } from '../../utils/format';
 
 export function OrdersPage() {
   const { data, updateOrderStatus } = useAppData();
-  const { t, tCrop, tVariety, tStatus } = useLanguage();
+  const { lang, t, tCrop, tVariety, tStatus, tBuyer } = useLanguage();
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const selectedOrder = selectedOrderId
     ? data.orders.find((o) => o.id === selectedOrderId) ?? null
@@ -41,11 +42,14 @@ export function OrdersPage() {
             </p>
           </div>
         </div>
-        <div className="rounded-xl bg-[#DCFCE7] px-4 py-2.5 text-right self-start">
-          <p className="text-[11px] font-semibold uppercase text-[#166534]">{t.pages.orders.deliveredSales}</p>
-          <p className="font-heading text-lg font-extrabold text-[#166534] tabular-nums">
-            {formatINR(totalSalesRevenue)}
-          </p>
+        <div className="flex flex-wrap items-center gap-2.5 self-start">
+          <PageVoiceButton text={t.voiceScripts.orders} />
+          <div className="rounded-xl bg-[#DCFCE7] px-4 py-2.5 text-right">
+            <p className="text-[11px] font-semibold uppercase text-[#166534]">{t.pages.orders.deliveredSales}</p>
+            <p className="font-heading text-lg font-extrabold text-[#166534] tabular-nums">
+              {formatINR(totalSalesRevenue)}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -71,7 +75,7 @@ export function OrdersPage() {
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-xs font-bold text-[#4B5563]">
-                        {order.id} • Lot {order.batchId}
+                        {order.id} • {t.pages.orders.lot} {order.batchId}
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <StatusBadge status={order.status} />
@@ -79,7 +83,7 @@ export function OrdersPage() {
                       </div>
                     </div>
                     <h3 className="mt-2 font-heading text-lg font-bold text-[#111827]">
-                      {order.buyerName}
+                      {tBuyer(order.buyerName)}
                     </h3>
                     <p className="text-xs font-semibold text-[#166534]">
                       {tCrop(order.cropName)} ({tVariety(order.variety)})
@@ -91,7 +95,7 @@ export function OrdersPage() {
                     {order.paymentTxnId && (
                       <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#D1FAE5]/60 px-2.5 py-1 text-[11px] font-semibold text-[#047857]">
                         <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        Txn: <span className="font-mono">{order.paymentTxnId}</span>
+                        {t.pages.orders.txnPrefix}: <span className="font-mono">{order.paymentTxnId}</span>
                       </p>
                     )}
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-[#4B5563]">
@@ -130,41 +134,44 @@ export function OrdersPage() {
 
       {/* Sales History */}
       <section className="rounded-2xl border border-[#E2E8E2] bg-[#FFFFFF] p-5 shadow-card">
-        <h2 className="font-heading text-lg font-bold text-[#111827]">
-          Sales History ({deliveredOrders.length})
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-heading text-lg font-bold text-[#111827]">
+            {t.pages.orders.salesHistory} ({deliveredOrders.length})
+          </h2>
+          <PageVoiceButton text={t.voiceScripts.salesHistory} />
+        </div>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#F1F5F1] text-[#4B5563] uppercase">
               <tr>
-                <th className="px-3 py-2.5 rounded-l-lg">Order</th>
-                <th className="px-3 py-2.5">Buyer</th>
-                <th className="px-3 py-2.5">Crop &amp; Lot</th>
-                <th className="px-3 py-2.5">Billing</th>
-                <th className="px-3 py-2.5">Delivered</th>
-                <th className="px-3 py-2.5 rounded-r-lg">Actions</th>
+                <th className="px-3 py-2.5 rounded-l-lg">{t.pages.orders.colOrder}</th>
+                <th className="px-3 py-2.5">{t.pages.orders.colBuyer}</th>
+                <th className="px-3 py-2.5">{t.pages.orders.colCropLot}</th>
+                <th className="px-3 py-2.5">{t.pages.orders.colBilling}</th>
+                <th className="px-3 py-2.5">{t.pages.orders.colDelivered}</th>
+                <th className="px-3 py-2.5 rounded-r-lg">{t.pages.orders.colActions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8E2]">
               {deliveredOrders.map((order) => (
                 <tr key={order.id}>
                   <td className="px-3 py-3 font-mono font-bold text-[#111827]">{order.id}</td>
-                  <td className="px-3 py-3 font-semibold text-[#111827]">{order.buyerName}</td>
+                  <td className="px-3 py-3 font-semibold text-[#111827]">{tBuyer(order.buyerName)}</td>
                   <td className="px-3 py-3 text-[#4B5563]">
-                    {order.cropName} ({order.batchId})
+                    {tCrop(order.cropName)} ({order.batchId})
                   </td>
                   <td className="px-3 py-3 font-semibold text-[#166534] tabular-nums">
-                    {formatNumberIN(order.quantityKg)} kg × {formatINR(order.pricePerKg)} ={' '}
+                    {formatNumberIN(order.quantityKg)} {t.units.kg} × {formatINR(order.pricePerKg)} ={' '}
                     {formatINR(order.totalAmount)}
                   </td>
-                  <td className="px-3 py-3 text-[#4B5563]">{formatDateShort(order.updatedAt)}</td>
+                  <td className="px-3 py-3 text-[#4B5563]">{formatDateShort(order.updatedAt, lang)}</td>
                   <td className="px-3 py-3">
                     <button
                       type="button"
                       onClick={() => setSelectedOrderId(order.id)}
                       className="font-semibold text-[#166534] hover:underline"
                     >
-                      View Summary
+                      {t.pages.orders.viewSummary}
                     </button>
                   </td>
                 </tr>
@@ -178,8 +185,8 @@ export function OrdersPage() {
       <Modal
         open={Boolean(selectedOrder)}
         onClose={() => setSelectedOrderId(null)}
-        title={selectedOrder ? `Order ${selectedOrder.id}` : 'Order Details'}
-        subtitle={selectedOrder?.buyerName}
+        title={selectedOrder ? `${t.pages.orders.orderLabel} ${selectedOrder.id}` : t.pages.orders.orderDetailsTitle}
+        subtitle={selectedOrder ? tBuyer(selectedOrder.buyerName) : undefined}
       >
         {selectedOrder && (
           <div className="space-y-4">
@@ -193,45 +200,45 @@ export function OrdersPage() {
                 className="inline-flex items-center gap-1 text-xs font-bold text-[#166534] hover:underline"
               >
                 <QrCode className="h-3.5 w-3.5" />
-                Batch {selectedOrder.batchId}
+                {t.pages.orders.batchLabel} {selectedOrder.batchId}
               </Link>
             </div>
 
             <div className="rounded-xl bg-[#F8FAF8] border border-[#E2E8E2] p-4 space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-[#4B5563]">Crop</span>
+                <span className="text-[#4B5563]">{t.pages.orders.cropLabel}</span>
                 <strong className="text-[#111827]">
-                  {selectedOrder.cropName} ({selectedOrder.variety})
+                  {tCrop(selectedOrder.cropName)} ({tVariety(selectedOrder.variety)})
                 </strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#4B5563]">Quantity</span>
-                <strong className="tabular-nums">{formatNumberIN(selectedOrder.quantityKg)} kg</strong>
+                <span className="text-[#4B5563]">{t.pages.orders.qtyLabel}</span>
+                <strong className="tabular-nums">{formatNumberIN(selectedOrder.quantityKg)} {t.units.kg}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#4B5563]">Agreed Rate</span>
-                <strong className="tabular-nums">{formatINR(selectedOrder.pricePerKg)}/kg</strong>
+                <span className="text-[#4B5563]">{t.pages.orders.agreedRateLabel}</span>
+                <strong className="tabular-nums">{formatINR(selectedOrder.pricePerKg)}/{t.units.kg}</strong>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#4B5563]">Mandi Benchmark</span>
+                <span className="text-[#4B5563]">{t.pages.orders.mandiBenchmarkLabel}</span>
                 <strong className="text-[#2563EB] tabular-nums">
-                  {formatINR(selectedOrder.mandiRefPerKg)}/kg
+                  {formatINR(selectedOrder.mandiRefPerKg)}/{t.units.kg}
                 </strong>
               </div>
               {selectedOrder.paymentMethod && (
                 <div className="flex justify-between">
-                  <span className="text-[#4B5563]">Payment Method</span>
+                  <span className="text-[#4B5563]">{t.pages.orders.paymentMethodLabel}</span>
                   <strong className="text-[#111827]">{selectedOrder.paymentMethod}</strong>
                 </div>
               )}
               {selectedOrder.paymentTxnId && (
                 <div className="flex justify-between">
-                  <span className="text-[#4B5563]">Transaction ID</span>
+                  <span className="text-[#4B5563]">{t.pages.orders.txnIdLabel}</span>
                   <strong className="font-mono text-[#047857]">{selectedOrder.paymentTxnId}</strong>
                 </div>
               )}
               <div className="border-t border-[#E2E8E2] pt-2 flex justify-between text-sm">
-                <span className="font-bold text-[#111827]">Total Settlement</span>
+                <span className="font-bold text-[#111827]">{t.pages.orders.totalSettlementLabel}</span>
                 <strong className="font-heading text-base font-extrabold text-[#166534] tabular-nums">
                   {formatINR(selectedOrder.totalAmount)}
                 </strong>
@@ -239,7 +246,7 @@ export function OrdersPage() {
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-[#111827] mb-2">Update Fulfillment Stage</p>
+              <p className="text-xs font-semibold text-[#111827] mb-2">{t.pages.orders.updateStageLabel}</p>
               <div className="grid grid-cols-2 gap-2">
                 {ORDER_FLOW.map((step) => (
                   <button
@@ -252,7 +259,7 @@ export function OrdersPage() {
                         : 'border-[#E2E8E2] bg-[#F8FAF8] text-[#111827] hover:bg-[#F1F5F1]'
                     }`}
                   >
-                    {step}
+                    {tStatus(step)}
                   </button>
                 ))}
               </div>

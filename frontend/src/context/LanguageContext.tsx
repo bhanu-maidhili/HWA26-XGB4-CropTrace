@@ -14,6 +14,7 @@ interface LanguageContextValue {
   tPlot: (name: string) => string;
   tStatus: (status: string) => string;
   tDisease: (name: string) => string;
+  tBuyer: (name: string) => string;
 }
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
@@ -58,6 +59,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       tPlot: (name) => lookup(dict.plots, name),
       tStatus: (status) => lookup(dict.statuses, status),
       tDisease: (name) => lookup(dict.diseases, name),
+      tBuyer: (name) => lookup(dict.buyers, name),
     };
   }, [lang]);
 

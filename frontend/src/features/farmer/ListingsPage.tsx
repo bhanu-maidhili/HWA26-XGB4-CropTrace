@@ -14,7 +14,7 @@ import { onPhotoError, resolvePhotoSrc } from '../../utils/imageFallback';
 
 export function ListingsPage() {
   const { data, createListing, updateListing, toggleListingStatus, deleteListing } = useAppData();
-  const { t, tCrop } = useLanguage();
+  const { t, tCrop, tVariety, tMandi } = useLanguage();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ProductListing | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProductListing | null>(null);
@@ -57,7 +57,7 @@ export function ListingsPage() {
     const price = Number(pricePerKg);
     const mandi = Number(mandiRefPerKg);
     if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price <= 0 || !Number.isFinite(mandi) || mandi <= 0) {
-      setFormError('Quantity and prices must be positive numbers.');
+      setFormError(t.pages.listings.positiveNumbersError);
       return;
     }
     if (editing) {
@@ -120,7 +120,7 @@ export function ListingsPage() {
       <div className="rounded-2xl border border-[#E2E8E2] bg-white p-4 shadow-sm flex flex-wrap items-center gap-2.5">
         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1D4ED8] mr-1">
           <TrendingUp className="h-4 w-4" aria-hidden="true" />
-          APMC Reference Rates (Grade-Adjusted Snapshot):
+          {t.dashboard.marketTitle}:
         </span>
         {MARKET_REFERENCE_PRICES.slice(0, 4).map((m) => {
           const isPositive = m.weeklyDeltaPerKg >= 0;
@@ -129,8 +129,8 @@ export function ListingsPage() {
               key={m.id}
               className="inline-flex items-center gap-1.5 rounded-full bg-[#F8FAF8] border border-[#E2E8E2] px-3 py-1 text-xs tabular-nums"
             >
-              <strong className="text-[#111827]">{m.cropName.replace('BPT-5204 ', '')}:</strong>
-              <span className="font-bold text-[#1D4ED8]">{formatINR(m.pricePerKg)}/kg</span>
+              <strong className="text-[#111827]">{tCrop(m.cropName)}:</strong>
+              <span className="font-bold text-[#1D4ED8]">{formatINR(m.pricePerKg)}/{t.units.kg}</span>
               <span
                 className={`inline-flex items-center text-[11px] font-semibold ${
                   isPositive ? 'text-[#047857]' : 'text-[#DC2626]'
@@ -181,7 +181,7 @@ export function ListingsPage() {
                         {tCrop(item.cropName)}
                       </h2>
                       <p className="text-xs text-[#4B5563] tabular-nums">
-                        {item.variety} • Available: {formatNumberIN(item.availableKg)} kg
+                        {tVariety(item.variety)} • {t.pages.listings.available}: {formatNumberIN(item.availableKg)} {t.units.kg}
                       </p>
                     </div>
                   </div>
@@ -190,28 +190,28 @@ export function ListingsPage() {
                 <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-[#F8FAF8] border border-[#E2E8E2] p-3.5">
                   <div>
                     <p className="text-[11px] font-semibold uppercase text-[#4B5563]">
-                      Your Farmer Price
+                      {t.pages.listings.askingPrice}
                     </p>
                     <p className="mt-0.5 font-heading text-lg font-extrabold text-[#166534] tabular-nums">
-                      {formatINR(item.pricePerKg)}/kg
+                      {formatINR(item.pricePerKg)}/{t.units.kg}
                     </p>
                     <p className="text-[11px] text-[#4B5563] tabular-nums">
-                      {formatINR(perKgToPerQuintal(item.pricePerKg))}/quintal
+                      {formatINR(perKgToPerQuintal(item.pricePerKg))}/{t.units.qtl}
                     </p>
                   </div>
                   <div className="border-l border-[#E2E8E2] pl-3">
                     <p className="text-[11px] font-semibold uppercase text-[#1D4ED8] flex items-center gap-1">
                       <TrendingUp className="h-3 w-3" aria-hidden="true" />
-                      Mandi Reference
+                      {t.pages.listings.mandiRef}
                     </p>
                     <p className="mt-0.5 font-heading text-lg font-bold text-[#1D4ED8] tabular-nums">
-                      {formatINR(item.mandiRefPerKg)}/kg
+                      {formatINR(item.mandiRefPerKg)}/{t.units.kg}
                     </p>
                     <p className="text-[11px] font-semibold text-[#047857] tabular-nums">
                       {premium >= 0
-                        ? `+${formatINR(premium)}/kg vs Mandi`
-                        : `${formatINR(premium)}/kg vs Mandi`}
-                      {bench ? ` (${bench.mandiName})` : ''}
+                        ? `+${formatINR(premium)}/${t.units.kg} ${t.pages.listings.vsMandi}`
+                        : `${formatINR(premium)}/${t.units.kg} ${t.pages.listings.vsMandi}`}
+                      {bench ? ` (${tMandi(bench.mandiName)})` : ''}
                     </p>
                   </div>
                 </div>
@@ -229,7 +229,7 @@ export function ListingsPage() {
                     className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] hover:bg-[#F1F5F1] px-3.5 py-2 text-xs font-semibold text-[#111827] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#166534]"
                   >
                     <Edit2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Edit Price &amp; Qty
+                    {t.pages.listings.editBtn}
                   </button>
                   <button
                     type="button"
@@ -252,12 +252,12 @@ export function ListingsPage() {
                   {item.status === 'Active' ? (
                     <>
                       <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                      Pause Listing
+                      {t.pages.listings.pauseBtn}
                     </>
                   ) : (
                     <>
                       <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                      Activate Listing
+                      {t.pages.listings.activateBtn}
                     </>
                   )}
                 </button>
@@ -270,13 +270,13 @@ export function ListingsPage() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? `${t.pages.listings.editBtn} ${tCrop(editing.cropName)} (${editing.batchId})` : t.pages.listings.modalCreate}
+        title={editing ? `${t.pages.listings.modalEdit} — ${tCrop(editing.cropName)} (${editing.batchId})` : t.pages.listings.modalCreate}
       >
         <form onSubmit={handleSave} className="space-y-3.5">
           {!editing && (
             <div>
               <label htmlFor="listing-batch" className="block text-xs font-semibold text-[#111827] mb-1">
-                Select Harvest Batch
+                {t.pages.listings.selectBatch}
               </label>
               <select
                 id="listing-batch"
@@ -290,7 +290,7 @@ export function ListingsPage() {
               >
                 {data.batches.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.id} — {b.cropName} ({formatNumberIN(b.quantityKg)} kg)
+                    {b.id} — {tCrop(b.cropName)} ({formatNumberIN(b.quantityKg)} {t.units.kg})
                   </option>
                 ))}
               </select>
@@ -299,7 +299,7 @@ export function ListingsPage() {
 
           <div>
             <label htmlFor="listing-qty" className="block text-xs font-semibold text-[#111827] mb-1">
-              Available Quantity (kg)
+              {t.pages.listings.qtyLabel}
             </label>
             <input
               id="listing-qty"
@@ -315,7 +315,7 @@ export function ListingsPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="listing-price" className="block text-xs font-semibold text-[#111827] mb-1">
-                Farmer Ask Price (₹/kg)
+                {t.pages.listings.priceLabel}
               </label>
               <input
                 id="listing-price"
@@ -329,7 +329,7 @@ export function ListingsPage() {
             </div>
             <div>
               <label htmlFor="listing-mandi" className="block text-xs font-semibold text-[#111827] mb-1">
-                Mandi Ref (₹/kg)
+                {t.pages.listings.mandiLabel}
               </label>
               <input
                 id="listing-mandi"
@@ -353,21 +353,20 @@ export function ListingsPage() {
             type="submit"
             className="w-full min-h-[44px] rounded-xl bg-[#166534] hover:bg-[#14532D] active:scale-[0.98] py-2.5 text-sm font-bold text-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#166534] focus-visible:ring-offset-2"
           >
-            {editing ? 'Save Listing Updates' : 'Publish Active Listing'}
+            {editing ? t.pages.listings.saveBtn : t.pages.listings.publishBtn}
           </button>
         </form>
       </Modal>
 
       <DeleteConfirmModal
         open={Boolean(deleteTarget)}
-        itemLabel={deleteTarget ? `${deleteTarget.cropName} (${deleteTarget.batchId})` : ''}
+        itemLabel={deleteTarget ? `${tCrop(deleteTarget.cropName)} (${deleteTarget.batchId})` : ''}
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => {
           if (!deleteTarget) return;
-          const label = `${deleteTarget.cropName} (${deleteTarget.batchId})`;
           deleteListing(deleteTarget.id);
           setDeleteTarget(null);
-          setToastMsg(`Deleted listing "${label}" and logged to audit trail.`);
+          setToastMsg(t.pages.listings.deletedToast);
         }}
       />
     </div>

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, MapPin, Search, TrendingUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BackToDashboard } from '../../components/BackToDashboard';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatINR } from '../../utils/format';
 
@@ -191,10 +192,13 @@ export function LiveMarketTrackerPage() {
             </div>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-bold text-[#166534] self-start sm:self-center shrink-0">
-          <span className="h-2 w-2 rounded-full bg-[#059669]" aria-hidden="true" />
-          {t.dashboard.updatedToday}
-        </span>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
+          <PageVoiceButton text={t.voiceScripts.marketTracker} />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-bold text-[#166534]">
+            <span className="h-2 w-2 rounded-full bg-[#059669]" aria-hidden="true" />
+            {t.dashboard.updatedToday}
+          </span>
+        </div>
       </div>
 
       {/* Search, Category Pills & Mandi Dropdown */}

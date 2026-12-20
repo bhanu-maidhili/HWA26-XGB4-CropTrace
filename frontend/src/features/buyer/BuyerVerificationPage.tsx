@@ -26,8 +26,8 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import { BackToDashboard } from '../../components/BackToDashboard';
 import { Modal } from '../../components/Modal';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { QualityFairPriceBadge } from '../../components/QualityFairPriceBadge';
-import { SpeakButton } from '../../components/SpeakButton';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppData } from '../../context/AppDataContext';
 import { useAuth } from '../../context/AuthContext';
@@ -88,7 +88,7 @@ export function extractBatchCode(rawInput: string): string {
 export function BuyerVerificationPage() {
   const { data } = useAppData();
   const { user } = useAuth();
-  const { lang, t, tCrop, tVariety, tPlot, tStatus } = useLanguage();
+  const { lang, t, tCrop, tVariety, tPlot } = useLanguage();
   const [searchParams] = useSearchParams();
 
   const [manualInput, setManualInput] = useState('');
@@ -343,20 +343,47 @@ export function BuyerVerificationPage() {
     remoteTrace ? 'Verified CropTrace Producer' : data.farmerProfile.phone || INITIAL_APP_DATA.farmerProfile.phone;
   const farmerAskPrice = remoteTrace?.listingPricePerKg ?? listing?.pricePerKg;
 
+  const verifySpeech = (() => {
+    if (!batch) return t.voiceScripts.buyerVerifyIntro;
+    const stepCount = handovers.length > 0 ? handovers.length : batch.timeline.length;
+    const firstPrice = handovers[0]?.price_per_kg ?? farmerAskPrice ?? 0;
+    const lastPrice = handovers[handovers.length - 1]?.price_per_kg ?? 0;
+    const fairSharePct =
+      firstPrice > 0 && lastPrice >= firstPrice
+        ? Math.min(100, Math.round((firstPrice / lastPrice) * 100))
+        : null;
+    const statusSpeech =
+      verification && !verification.isValid
+        ? t.voiceScripts.verifyTampered
+        : t.voiceScripts.verifyGenuine;
+    return [
+      `${tCrop(batch.cropName)}, ${batch.id}.`,
+      statusSpeech,
+      `${stepCount} ${t.voiceScripts.verifySteps}`,
+      fairSharePct !== null ? `${t.voiceScripts.verifyFairShare} ${fairSharePct}%.` : '',
+      t.voiceScripts.verifyFeedbackPrompt,
+    ]
+      .filter(Boolean)
+      .join(' ');
+  })();
+
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border border-[#E2E8E2] bg-white p-5 shadow-sm space-y-2">
         <BackToDashboard />
-        <div className="flex items-start gap-3">
-          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
-            <ScanLine className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div>
-            <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#111827]">
-              {t.pages.buyerVerification.title}
-            </h1>
-            <p className="mt-1 text-sm text-[#4B5563]">{t.pages.buyerVerification.subtitle}</p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
+              <ScanLine className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#111827]">
+                {t.pages.buyerVerification.title}
+              </h1>
+              <p className="mt-1 text-sm text-[#4B5563]">{t.pages.buyerVerification.subtitle}</p>
+            </div>
           </div>
+          <PageVoiceButton text={verifySpeech} />
         </div>
       </div>
 
@@ -501,9 +528,7 @@ export function BuyerVerificationPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <SpeakButton
-                      text={`${t.extra.genuineRecord}. ${tCrop(batch.cropName)}, ${batch.id}, ${batch.quantityKg} ${t.units.kg}, ${tStatus(batch.grade)}, ${farmerDisplayName}.`}
-                    />
+                    <PageVoiceButton text={verifySpeech} />
                     {scannedAt && (
                       <span className="text-xs font-medium text-[#14532D] tabular-nums">
                         {t.pages.buyerVerification.scannedAt}: {scannedAt}
@@ -553,9 +578,7 @@ export function BuyerVerificationPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <SpeakButton
-                      text={`${t.extra.tamperWarning} ${batch.id}.`}
-                    />
+                    <PageVoiceButton text={verifySpeech} />
                     <button
                       type="button"
                       onClick={handleReset}

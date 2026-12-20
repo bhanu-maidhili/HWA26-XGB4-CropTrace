@@ -10,7 +10,7 @@ import { formatDateShort } from '../../utils/format';
 
 export function DiseaseHistoryPage() {
   const { data, toggleDiseaseResolved } = useAppData();
-  const { t, tCrop, tDisease } = useLanguage();
+  const { lang, t, tCrop, tDisease, tPlot } = useLanguage();
   const [selectedReport, setSelectedReport] = useState<DiseaseReport | null>(null);
 
   return (
@@ -59,11 +59,17 @@ export function DiseaseHistoryPage() {
                   {tDisease(rep.diseaseName)}
                 </h2>
                 <p className="text-xs text-[#4B5563] mt-0.5">
-                  {tCrop(rep.cropName)} • {rep.landName}
+                  {tCrop(rep.cropName)} • {tPlot(rep.landName)}
                 </p>
-                <p className="mt-2 text-xs text-[#111827] line-clamp-2">{rep.recommendedAction}</p>
+                <p className="mt-2 text-xs text-[#111827] line-clamp-2">
+                  {lang === 'en'
+                    ? rep.recommendedAction
+                    : (t.pages.disease.remedyByDisease as Record<string, { action: string }>)[rep.diseaseName]?.action ??
+                      t.pages.disease.remedyBySeverity[rep.severity]?.[0] ??
+                      rep.recommendedAction}
+                </p>
                 <p className="mt-2 text-[11px] text-[#4B5563]">
-                  {t.pages.diseaseHistory.detected}: {formatDateShort(rep.detectedAt)}
+                  {t.pages.diseaseHistory.detected}: {formatDateShort(rep.detectedAt, lang)}
                 </p>
               </div>
             </div>
@@ -125,19 +131,23 @@ export function DiseaseHistoryPage() {
               <div className="flex items-center justify-between">
                 <StatusBadge status={selectedReport.resolved ? 'Resolved' : selectedReport.severity} />
                 <span className="text-xs font-bold text-[#166534]">
-                  {selectedReport.confidence}% Confidence
+                  {selectedReport.confidence}% {t.extra.confidenceLabel}
                 </span>
               </div>
               <h3 className="font-heading text-lg font-bold text-[#111827]">
-                {selectedReport.diseaseName}
+                {tDisease(selectedReport.diseaseName)}
               </h3>
               <p className="text-xs text-[#4B5563]">
-                {selectedReport.cropName} • {selectedReport.landName} •{' '}
-                {formatDateShort(selectedReport.detectedAt)}
+                {tCrop(selectedReport.cropName)} • {tPlot(selectedReport.landName)} •{' '}
+                {formatDateShort(selectedReport.detectedAt, lang)}
               </p>
               <div className="rounded-xl bg-[#F8FAF8] border border-[#E2E8E2] p-3 text-xs text-[#111827]">
-                <strong className="block text-[#166534] mb-1">Recommended Action</strong>
-                {selectedReport.recommendedAction}
+                <strong className="block text-[#166534] mb-1">{t.extra.recommendedAction}</strong>
+                {lang === 'en'
+                  ? selectedReport.recommendedAction
+                  : (t.pages.disease.remedyByDisease as Record<string, { action: string }>)[selectedReport.diseaseName]?.action ??
+                    t.pages.disease.remedyBySeverity[selectedReport.severity]?.[0] ??
+                    selectedReport.recommendedAction}
               </div>
             </div>
           </div>

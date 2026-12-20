@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, MessageSquare, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BackToDashboard } from '../../components/BackToDashboard';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppData } from '../../context/AppDataContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -12,7 +13,7 @@ import { CounterOfferModal } from './CounterOfferModal';
 export function ProcurementPage() {
   const { data, acceptPurchaseRequest, rejectPurchaseRequest, counterPurchaseRequest } =
     useAppData();
-  const { t, tCrop, tVariety } = useLanguage();
+  const { t, tCrop, tVariety, tBuyer } = useLanguage();
   const [filter, setFilter] = useState<'All' | 'Open' | 'Closed'>('All');
   const [counterTarget, setCounterTarget] = useState<PurchaseRequest | null>(null);
 
@@ -36,19 +37,22 @@ export function ProcurementPage() {
             </p>
           </div>
         </div>
-        <div className="inline-flex rounded-xl bg-[#F1F5F1] p-1 self-start">
-          {(['All', 'Open', 'Closed'] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setFilter(tab)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-                filter === tab ? 'bg-[#166534] text-white shadow-sm' : 'text-[#4B5563]'
-              }`}
-            >
-              {tab === 'All' ? t.pages.procurement.all : tab === 'Open' ? t.pages.procurement.open : t.pages.procurement.closed}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <PageVoiceButton text={t.voiceScripts.procurement} />
+          <div className="inline-flex rounded-xl bg-[#F1F5F1] p-1">
+            {(['All', 'Open', 'Closed'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setFilter(tab)}
+                className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                  filter === tab ? 'bg-[#166534] text-white shadow-sm' : 'text-[#4B5563]'
+                }`}
+              >
+                {tab === 'All' ? t.pages.procurement.all : tab === 'Open' ? t.pages.procurement.open : t.pages.procurement.closed}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -73,12 +77,12 @@ export function ProcurementPage() {
                       to={`/trace/${req.batchId}`}
                       className="rounded-md bg-[#DCFCE7] px-2 py-0.5 font-mono text-xs font-bold text-[#166534] hover:underline"
                     >
-                      Lot {req.batchId}
+                      {t.pages.procurement.lot} {req.batchId}
                     </Link>
                   </div>
 
                   <h2 className="mt-2 font-heading text-lg font-bold text-[#111827]">
-                    {req.buyerName} — {tCrop(req.cropName)}
+                    {tBuyer(req.buyerName)} — {tCrop(req.cropName)}
                   </h2>
                   <p className="text-xs text-[#4B5563]">
                     {req.buyerLocation} • {t.pages.procurement.variety}: {tVariety(req.variety)}
@@ -143,7 +147,16 @@ export function ProcurementPage() {
                   {t.pages.procurement.history} ({req.history.length})
                 </p>
                 <div className="space-y-2 border-l-2 border-[#E2E8E2] pl-3.5">
-                  {req.history.map((entry) => (
+                  {req.history.map((entry) => {
+                    const actorLabel =
+                      entry.actor === 'Farmer' ? t.pages.procurement.actorFarmer : t.pages.procurement.actorBuyer;
+                    const localizedTs =
+                      entry.timestamp === 'Just now'
+                        ? t.dashboard.activityLabels.justNow
+                        : entry.timestamp.startsWith('Today,')
+                        ? entry.timestamp.replace('Today,', `${t.dashboard.activityLabels.todayAt},`)
+                        : entry.timestamp;
+                    return (
                     <div
                       key={entry.id}
                       className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 rounded-xl bg-[#F8FAF8] px-3 py-2 text-xs"
@@ -154,15 +167,16 @@ export function ProcurementPage() {
                             entry.actor === 'Farmer' ? 'text-[#166534]' : 'text-[#D97706]'
                           }`}
                         >
-                          {entry.actor} ({entry.actorName}):
+                          {actorLabel} ({tBuyer(entry.actorName)}):
                         </span>{' '}
                         <span className="text-[#111827]">{entry.note}</span>
                       </div>
                       <span className="font-semibold text-[#111827] tabular-nums shrink-0">
-                        {formatINR(entry.pricePerKg)}/kg • {entry.timestamp}
+                        {formatINR(entry.pricePerKg)}/{t.units.kg} • {localizedTs}
                       </span>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </section>

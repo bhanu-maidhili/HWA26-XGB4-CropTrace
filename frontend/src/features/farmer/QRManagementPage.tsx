@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { QrCode } from 'lucide-react';
 import { BackToDashboard } from '../../components/BackToDashboard';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { QRCard } from '../../components/QRModal';
 import { useAppData } from '../../context/AppDataContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -48,27 +49,30 @@ export function QRManagementPage() {
           </div>
         </div>
 
-        <div className="inline-flex rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-1 self-start">
-          <button
-            type="button"
-            onClick={() => setTab('harvest')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition ${
-              tab === 'harvest' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'
-            }`}
-          >
-            <QrCode className="h-3.5 w-3.5" />
-            {t.pages.qr.harvestTab} ({data.batches.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('land')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition ${
-              tab === 'land' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'
-            }`}
-          >
-            <QrCode className="h-3.5 w-3.5" />
-            {t.pages.qr.landTab} ({data.lands.length})
-          </button>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <PageVoiceButton text={t.voiceScripts.qrManagement} />
+          <div className="inline-flex rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-1">
+            <button
+              type="button"
+              onClick={() => setTab('harvest')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition ${
+                tab === 'harvest' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'
+              }`}
+            >
+              <QrCode className="h-3.5 w-3.5" />
+              {t.pages.qr.harvestTab} ({data.batches.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('land')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition ${
+                tab === 'land' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'
+              }`}
+            >
+              <QrCode className="h-3.5 w-3.5" />
+              {t.pages.qr.landTab} ({data.lands.length})
+            </button>
+          </div>
         </div>
       </div>
 

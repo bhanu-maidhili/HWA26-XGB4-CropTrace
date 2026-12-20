@@ -3,6 +3,7 @@ import { ArrowRight, MapPin, Package, QrCode, Sprout } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BackToDashboard } from '../../components/BackToDashboard';
 import { EmptyState } from '../../components/EmptyState';
+import { PageVoiceButton } from '../../components/PageVoiceButton';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppData } from '../../context/AppDataContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -95,25 +96,28 @@ export function TransporterPickupQueuePage() {
               </p>
             </div>
           </div>
-          <div className="inline-flex rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-1 self-start">
-            <button
-              type="button"
-              onClick={() => setTab('active')}
-              className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
-                tab === 'active' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'
-              }`}
-            >
-              {t.transporter.activeTab} ({activeItems.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('completed')}
-              className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
-                tab === 'completed' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'
-              }`}
-            >
-              {t.transporter.completedTab} ({completedItems.length})
-            </button>
+          <div className="flex flex-wrap items-center gap-2 self-start">
+            <PageVoiceButton text={t.voiceScripts.pickupQueue} />
+            <div className="inline-flex rounded-xl border border-[#E2E8E2] bg-[#F8FAF8] p-1">
+              <button
+                type="button"
+                onClick={() => setTab('active')}
+                className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                  tab === 'active' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'
+                }`}
+              >
+                {t.transporter.activeTab} ({activeItems.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('completed')}
+                className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                  tab === 'completed' ? 'bg-[#166534] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#111827]'
+                }`}
+              >
+                {t.transporter.completedTab} ({completedItems.length})
+              </button>
+            </div>
           </div>
         </div>
       </div>

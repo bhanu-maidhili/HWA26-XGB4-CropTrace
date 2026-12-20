@@ -9,6 +9,7 @@ export default defineConfig({
         manualChunks: {
           'react-vendor': ['react', 'react-dom', 'react-router-dom'],
           supabase: ['@supabase/supabase-js'],
+          charts: ['recharts'],
           'ui-icons': ['lucide-react'],
           qr: ['jsqr', 'qrcode.react'],
         },
