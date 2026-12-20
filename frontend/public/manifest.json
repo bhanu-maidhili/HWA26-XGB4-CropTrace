@@ -1,0 +1,18 @@
+{
+  "name": "CropTrace — Transparent Agriculture & Produce Traceability",
+  "short_name": "CropTrace",
+  "description": "Andhra Pradesh AgriTech traceability and direct farmer-to-buyer marketplace.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAF8",
+  "theme_color": "#166534",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/favicon-badge.png?v=3",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+node_modules/
+venv/
+.env
+.env.*
+!.env.example
+dist/
+build/
+.firebase/
+*.log
+.DS_Store
+Thumbs.db
+*.zip
